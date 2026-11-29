@@ -1,6 +1,6 @@
 # Spec: Hundred square stretch (blank grid, no grid, missing numbers)
 
-**Status:** for review · **Repos:** `RobFirth.github.io` (`static/kids/games/hundred.js`, `kids.css`), then `firth-family-functions` (kids harness in `tests/`) · **Rules change:** none · **New data:** none (two new keys in the existing `games.hundred` settings) · **Builds on:** #27 (spec), #28 (Hundred square, merged)
+**Status:** ready to build · **Repos:** `RobFirth.github.io` (`static/kids/games/hundred.js`, `kids.css`), then `firth-family-functions` (kids harness in `tests/`) · **Rules change:** none · **New data:** none (two new keys in the existing `games.hundred` settings) · **Builds on:** #27 (spec), #28 (Hundred square, merged)
 
 ## Privacy rule (read first)
 
@@ -93,10 +93,10 @@ The panel adds two rows of three and two toggle buttons (`aria-pressed`, the sam
 - `match.js` and `flashcards.js` byte-identical to `main`.
 - `node --check` on changed modules; privacy scan of the site diff.
 
-## Open for review
+## Settled in review
 
-- **Keyboard on the Fire tablet.** Headless Chrome can't show the real keyboard. If on the tablet it covers too much (landscape especially) or offers letters, swap in an on-screen 0–9 pad with ⌫, same place, same Check. The harness would change with it.
-- The `☐` box in the question line, versus `?`.
+- **Keyboard on the Fire tablet:** build with the tablet's own number keyboard. If, on the tablet, it covers too much (landscape especially) or offers letters, swap in an on-screen 0–9 pad with ⌫, same place, same Check, as a follow-up. It's small, so it isn't built now.
+- The missing number is shown as a box, `☐`.
 
 ## Deploy (wait for me)
 

@@ -156,7 +156,11 @@ function mount(container, ctx) {
   const arrows = document.createElementNS(SVG_NS, 'svg');
   arrows.setAttribute('class', 'hundred-arrows');
   arrows.setAttribute('aria-hidden', 'true');
-  frame.append(grid, arrows);
+  // Axes from 0 at the top-left corner: 1s to the right (red), 10s down (teal, the tens colour)
+  const axes = document.createElementNS(SVG_NS, 'svg');
+  axes.setAttribute('class', 'hundred-axes');
+  axes.setAttribute('aria-hidden', 'true');
+  frame.append(axes, grid, arrows);
   board.append(frame);
 
   const cog = button('cog hundred-cog');
@@ -310,20 +314,42 @@ function mount(container, ctx) {
   hop.addEventListener('click', () => { if (phase === 'guess' && guess !== null) play(); });
   replay.addEventListener('click', () => { if (phase === 'result') play(); });
 
+  function drawAxes({ size, top, bottom, left, right, font }) {
+    const W = left + size + right, H = top + size + bottom;
+    axes.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    axes.style.width = `${W}px`; axes.style.height = `${H}px`;
+    const ox = left - edge - 6, oy = top - 7;    // the 0 corner, just outside the wrap margins
+    const sw = font * 0.16, head = font * 0.5;
+    axes.innerHTML =
+      `<path class="hundred-axis hundred-axis-x" d="M ${ox} ${oy} H ${left + size + right - head - 1}" stroke-width="${sw}"/>`
+      + `<path class="hundred-axis-head hundred-axis-x" d="M ${W - 1} ${oy} l ${-head} ${-head * 0.55} v ${head * 1.1} z"/>`
+      + `<path class="hundred-axis hundred-axis-y" d="M ${ox} ${oy} V ${top + size + 4 - head}" stroke-width="${sw}"/>`
+      + `<path class="hundred-axis-head hundred-axis-y" d="M ${ox} ${top + size + 4} l ${-head * 0.55} ${-head} h ${head * 1.1} z"/>`
+      + `<text class="hundred-axis-label hundred-axis-0" x="${ox}" y="${oy - 6}" text-anchor="middle" font-size="${font}">0</text>`
+      + `<text class="hundred-axis-label hundred-axis-x" x="${W - 2}" y="${oy - 6}" text-anchor="end" font-size="${font}">1s</text>`
+      + `<text class="hundred-axis-label hundred-axis-y" x="${ox - 4}" y="${top + size + 4 + font}" text-anchor="start" font-size="${font}">10s</text>`;
+  }
+
   // ── Size: squares as large as fit the board ──
   const fit = () => {
     const w = board.clientWidth, h = board.clientHeight;
     if (w <= 0 || h <= 0) return;
     const gap = Math.min(w, h) < 500 ? 2 : 4;
-    edge = Math.min(w, h) < 500 ? 12 : 22; // room either side for the wrap hooks
-    const cell = Math.floor((Math.min(w - 2 * edge, h) - 9 * gap) / 10);
-    root.style.setProperty('--cell', `${Math.max(16, cell)}px`);
+    const small = Math.min(w, h) < 500;
+    edge = small ? 12 : 22;                      // room either side for the wrap hooks
+    const font = small ? 15 : 20;                // axis labels
+    const top = Math.round(font * 1.6), bottom = Math.round(font * 1.4), left = edge + 14, right = edge;
+    const cell = Math.max(16, Math.floor((Math.min(w - left - right, h - top - bottom) - 9 * gap) / 10));
+    root.style.setProperty('--cell', `${cell}px`);
     root.style.setProperty('--cell-gap', `${gap}px`);
-    const size = 10 * Math.max(16, cell) + 9 * gap;
+    const size = 10 * cell + 9 * gap;
+    frame.style.padding = `${top}px ${right}px ${bottom}px ${left}px`;
     arrows.setAttribute('viewBox', `${-edge} 0 ${size + 2 * edge} ${size}`);
-    arrows.style.left = `${-edge}px`;
+    arrows.style.top = `${top}px`;
+    arrows.style.left = `${left - edge}px`;
     arrows.style.width = `${size + 2 * edge}px`;
     arrows.style.height = `${size}px`;
+    drawAxes({ size, top, bottom, left, right, font });
     redrawWraps();
   };
   listen(window, 'resize', fit);

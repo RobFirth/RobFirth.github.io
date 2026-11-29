@@ -532,6 +532,14 @@ img { display: block; }
 
 .hundred-board { min-width: 0; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
 .hundred-frame { position: relative; flex: none; }
+.hundred-axes { position: absolute; top: 0; left: 0; pointer-events: none; }
+.hundred-axis { fill: none; stroke-linecap: round; }
+.hundred-axis.hundred-axis-x { stroke: var(--coral-dk); }
+.hundred-axis.hundred-axis-y { stroke: var(--teal-dk); }
+.hundred-axis-head.hundred-axis-x, .hundred-axis-label.hundred-axis-x { fill: var(--coral-dk); }
+.hundred-axis-head.hundred-axis-y, .hundred-axis-label.hundred-axis-y { fill: var(--teal-dk); }
+.hundred-axis-label { font-family: var(--font); font-weight: 700; }
+.hundred-axis-0 { fill: var(--ink); }
 .hundred-grid { display: grid; gap: var(--cell-gap, 4px); grid-template-columns: repeat(10, var(--cell, 48px)); grid-auto-rows: var(--cell, 48px); }
 .hundred-arrows { position: absolute; top: 0; pointer-events: none; overflow: visible; }
 .hundred-wrap { fill: none; stroke: var(--teal-dk); stroke-width: 3.5; stroke-linecap: round; }
@@ -556,12 +564,11 @@ img { display: block; }
   font-size: calc(var(--cell, 48px) * .42); line-height: 1; color: var(--indigo);
   text-shadow: 0 0 2px var(--white), 0 0 2px var(--white);
 }
-/* Hops: each ten lands on a shaded tile with a thick border; each one gets a ring, bottom left */
+/* Hops: each square a hop lands on is shaded like a tile with a thick border: tens teal, ones red (the axis colours) */
 .hundred-cell.is-ten { background: #CDEBEE; box-shadow: inset 0 0 0 calc(var(--cell, 48px) * .08) var(--teal-dk); }
 .hundred-cell.is-ten.is-guess { box-shadow: inset 0 0 0 calc(var(--cell, 48px) * .08) var(--teal-dk), 0 0 0 3px var(--indigo); }
-.hundred-cell.is-one::before {
-  content: ''; position: absolute; left: 8%; bottom: 8%;
-  width: calc(var(--cell, 48px) * .24); height: calc(var(--cell, 48px) * .24); border-radius: 50%; border: calc(var(--cell, 48px) * .06) solid var(--ink); background: var(--white); }
+.hundred-cell.is-one { background: #F8D7D7; box-shadow: inset 0 0 0 calc(var(--cell, 48px) * .08) var(--coral-dk); }
+.hundred-cell.is-one.is-guess { box-shadow: inset 0 0 0 calc(var(--cell, 48px) * .08) var(--coral-dk), 0 0 0 3px var(--indigo); }
 .hundred-cell.is-here { background: #DDF3F4; animation: hundred-hop .3s ease-out; }
 /* Answer: a thick green frame */
 .hundred-cell.is-answer { background: #E6F4EA; box-shadow: inset 0 0 0 calc(var(--cell, 48px) * .1) var(--green-dk); }

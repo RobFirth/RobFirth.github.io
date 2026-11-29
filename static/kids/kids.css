@@ -95,6 +95,17 @@ img { display: block; }
 }
 .tile:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
 .tile img { width: 112px; height: 112px; }
+/* Phones: four tiles fit without scrolling (two columns when narrow, one row on a short landscape screen) */
+@media (max-width: 480px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .tile { min-height: 170px; padding: 14px 8px; font-size: 22px; text-align: center; line-height: 1.15; }
+  .tile img { width: 88px; height: 88px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .tile { min-height: 0; padding: 12px 6px; font-size: 22px; text-align: center; line-height: 1.15; }
+  .tile img { width: 80px; height: 80px; }
+}
 
 /* Grown-ups cog: press and hold, a ring fills */
 .cog {
@@ -494,6 +505,80 @@ img { display: block; }
 /* End of deck */
 .flash-end { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-top: var(--home); }
 
+/* ── Hundred square ── */
+.hundred {
+  position: absolute; inset: 0;
+  display: grid; gap: 16px;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+}
+.hundred-side { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.hundred-sum {
+  align-self: stretch; margin: 0; min-height: var(--home);
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 calc(var(--touch) + 8px) 0 calc(var(--home) + 8px);
+  font-size: clamp(34px, 7vmin, 64px); line-height: 1.1; color: var(--indigo); white-space: nowrap;
+}
+.hundred-working { margin: 0; min-height: 1.3em; font-size: clamp(22px, 4vmin, 36px); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hundred-prompt { margin: 0; min-height: 1.35em; font-size: clamp(20px, 3.4vmin, 30px); color: var(--ink-soft); }
+.hundred-prompt.is-right { color: var(--indigo); font-weight: 700; }
+.hundred-buttons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.hundred-buttons .btn { min-width: 88px; padding: 6px 20px; }
+.hundred-new { font-size: 34px; }
+.hundred-hop { min-width: 140px !important; }
+.hundred-replay { font-size: 34px; }
+.hundred-note { display: none; margin: 0; font-size: 18px; color: var(--ink-soft); }
+@media (max-width: 599px), (max-height: 599px) { .hundred-note { display: block; } }
+.cog.hundred-cog { top: 4px; right: 0; }
+
+.hundred-board { min-width: 0; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
+.hundred-frame { position: relative; flex: none; }
+.hundred-grid { display: grid; gap: var(--cell-gap, 4px); grid-template-columns: repeat(10, var(--cell, 48px)); grid-auto-rows: var(--cell, 48px); }
+.hundred-arrows { position: absolute; top: 0; pointer-events: none; overflow: visible; }
+.hundred-wrap { fill: none; stroke: var(--teal-dk); stroke-width: 3.5; stroke-linecap: round; }
+.hundred-head { fill: var(--teal-dk); }
+.hundred-cell {
+  position: relative; padding: 0; margin: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--white); color: var(--ink);
+  border: 2px solid var(--ink); border-radius: calc(var(--cell, 48px) * .16);
+  font-size: calc(var(--cell, 48px) * .4); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
+  cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.hundred-cell:disabled { color: var(--ink); opacity: 1; cursor: default; }
+.hundred-cell:not(:disabled):active { transform: scale(.94); }
+.hundred-num { position: relative; z-index: 1; }
+/* Start: yellow fill and a thick border */
+.hundred-cell.is-start { background: var(--yellow); border-width: 4px; }
+/* Guess: a star in the corner and an indigo ring */
+.hundred-cell.is-guess { box-shadow: inset 0 0 0 3px var(--indigo); }
+.hundred-cell.is-guess::after {
+  content: '★'; position: absolute; top: -.18em; right: -.12em; z-index: 2;
+  font-size: calc(var(--cell, 48px) * .42); line-height: 1; color: var(--indigo);
+  text-shadow: 0 0 2px var(--white), 0 0 2px var(--white);
+}
+/* Hops: each ten lands on a shaded tile with a thick border; each one gets a ring, bottom left */
+.hundred-cell.is-ten { background: #CDEBEE; box-shadow: inset 0 0 0 calc(var(--cell, 48px) * .08) var(--teal-dk); }
+.hundred-cell.is-ten.is-guess { box-shadow: inset 0 0 0 calc(var(--cell, 48px) * .08) var(--teal-dk), 0 0 0 3px var(--indigo); }
+.hundred-cell.is-one::before {
+  content: ''; position: absolute; left: 8%; bottom: 8%;
+  width: calc(var(--cell, 48px) * .24); height: calc(var(--cell, 48px) * .24); border-radius: 50%; border: calc(var(--cell, 48px) * .06) solid var(--ink); background: var(--white); }
+.hundred-cell.is-here { background: #DDF3F4; animation: hundred-hop .3s ease-out; }
+/* Answer: a thick green frame */
+.hundred-cell.is-answer { background: #E6F4EA; box-shadow: inset 0 0 0 calc(var(--cell, 48px) * .1) var(--green-dk); }
+.hundred-cell.is-answer.is-guess { box-shadow: inset 0 0 0 calc(var(--cell, 48px) * .1) var(--green-dk), 0 0 0 3px var(--indigo); }
+.hundred-cell.is-right { animation: hundred-pop .6s ease-out; z-index: 3; }
+@keyframes hundred-hop { 0% { transform: translateY(0); } 40% { transform: translateY(-14%); } 100% { transform: translateY(0); } }
+@keyframes hundred-pop { 0% { transform: scale(1); } 45% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.hundred-panel-body .hundred-levels { display: flex; flex-direction: column; gap: 12px; }
+.hundred-panel-body .hundred-crossing .state { flex: none; }
+
+@media (orientation: landscape) {
+  .hundred { grid-template-columns: minmax(0, 1fr) clamp(260px, 30vw, 400px); grid-template-rows: minmax(0, 1fr); }
+  .hundred-board { grid-column: 1; grid-row: 1; align-items: center; margin-left: calc(var(--home) + 8px); }
+  .hundred-side { grid-column: 2; grid-row: 1; justify-content: center; padding-top: calc(var(--touch) + 8px); }
+  .hundred-sum { min-height: 0; padding: 0; }
+}
+
 /* Reduced motion: fades instead of flips and celebrations */
 @media (prefers-reduced-motion: reduce) {
   .card-inner { transform: none !important; transition: none; }
@@ -507,4 +592,6 @@ img { display: block; }
   .flash-card.slide-next, .flash-card.slide-back { animation: fade-in .2s linear; }
   .flash-info { animation: none; }
   .flash-info-section > summary::before { transition: none; }
+  .hundred-cell.is-here, .hundred-cell.is-right { animation: none; }
+  .hundred-cell:not(:disabled):active { transform: none; }
 }

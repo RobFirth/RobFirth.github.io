@@ -2,6 +2,8 @@
 // no score, no timer, no sound, nothing saved except the grown-ups' settings.
 // The child sees a sum, taps where they think they'll land, then presses Hop and the grid hops there:
 // tens first (down or up a row), then ones (right or left, wrapping at the row ends).
+// Stretch settings: the grid can be blank (only the given squares numbered) or hidden until Check, and the
+// question can hide the amount or the start (34 + ☐ = 57). Typed answers use the device's number keyboard.
 // The sums and the hops are pure functions; the DOM code below only renders them.
 
 export const HOLD_MS = 2000;
@@ -13,7 +15,17 @@ export const LEVELS = [
   { id: 2, label: 'Add and take away tens' },
   { id: 3, label: 'Tens and ones' }
 ];
-export const DEFAULTS = Object.freeze({ level: 1, crossing: false });
+export const GRIDS = [
+  { id: 'numbers', label: 'Numbers' },
+  { id: 'blank', label: 'Blank' },
+  { id: 'none', label: 'No grid' }
+];
+export const ASKS = [
+  { id: 'answer', label: 'Answer' },
+  { id: 'missing', label: 'Missing number' }
+];
+export const BOX = '☐';
+export const DEFAULTS = Object.freeze({ level: 1, crossing: false, grid: 'numbers', ask: 'answer' });
 
 // ── Pure logic ──
 // Row and column of a square, both from 0: 1–10 is row 0, 91–100 is row 9
@@ -74,9 +86,32 @@ export function readSettings(saved) {
   const s = saved && typeof saved === 'object' ? saved : {};
   return {
     level: LEVELS.some(l => l.id === s.level) ? s.level : DEFAULTS.level,
-    crossing: typeof s.crossing === 'boolean' ? s.crossing : DEFAULTS.crossing
+    crossing: typeof s.crossing === 'boolean' ? s.crossing : DEFAULTS.crossing,
+    grid: GRIDS.some(g => g.id === s.grid) ? s.grid : DEFAULTS.grid,
+    ask: ASKS.some(a => a.id === s.ask) ? s.ask : DEFAULTS.ask
   };
 }
+
+// One question: a sum, and (Ask: Missing number) which part is hidden, amount or start, 50/50.
+// No repeat means the same sum with the same part missing; the missing part is chosen first, so it's still one pick.
+export function pickQuestion(level, opts = {}, prev = null, rng = Math.random) {
+  const missing = opts && opts.ask === 'missing' ? (rng() < 0.5 ? 'amount' : 'start') : null;
+  const prevSum = prev && (prev.missing || null) === missing ? prev : null;
+  const sum = pickSum(level, opts, prevSum, rng);
+  return sum && { ...sum, missing };
+}
+// The number that answers a question
+export const solution = q => (q.missing === 'amount' ? q.amount : q.missing === 'start' ? q.start : hopPath(q).answer);
+// The question line: 34 + 23, 34 + ☐ = 57, ☐ + 23 = 57
+export function questionText(q) {
+  if (!q) return '';
+  const s = SIGN[q.op], answer = hopPath(q).answer;
+  if (q.missing === 'amount') return `${q.start} ${s} ${BOX} = ${answer}`;
+  if (q.missing === 'start') return `${BOX} ${s} ${q.amount} = ${answer}`;
+  return `${q.start} ${s} ${q.amount}`;
+}
+// The question with the box filled in, for the result
+export const filledText = q => `${q.start} ${SIGN[q.op]} ${q.amount} = ${hopPath(q).answer}`;
 
 // The working line, step by step: 0 none, 1 the tens, 2 the tens and ones, 3 with the answer
 const SIGN = { '+': '+', '-': '−' };
@@ -109,7 +144,9 @@ function button(cls, text) { const b = el('button', cls, text); b.type = 'button
 function mount(container, ctx) {
   // ctx.say is never called: this activity is silent, even with sound on
   let prefs = readSettings(ctx.settings.load());
-  const store = () => ctx.settings.save({ level: prefs.level, crossing: prefs.crossing });
+  const store = () => ctx.settings.save({ level: prefs.level, crossing: prefs.crossing, grid: prefs.grid, ask: prefs.ask });
+  // Typed answers: Ask Missing number, or no grid to tap
+  const typing = () => prefs.ask === 'missing' || prefs.grid === 'none';
   const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
   const timers = new Set();
@@ -118,8 +155,9 @@ function mount(container, ctx) {
   const undo = [];
   const listen = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); undo.push(() => target.removeEventListener(type, fn, opts)); };
 
-  // State: phase 'guess' | 'hopping' | 'result'
-  let sum = null, guess = null, phase = 'guess', hopped = false, run = 0;
+  // State: phase 'guess' | 'hopping' | 'result'. sum is the question (a sum plus .missing).
+  // guess is the square tapped or typed; typed is the typed number (Missing number: the amount or the start).
+  let sum = null, guess = null, typed = null, phase = 'guess', hopped = false, run = 0;
 
   const root = el('div', 'hundred');
   const side = el('div', 'hundred-side');
@@ -134,9 +172,21 @@ function mount(container, ctx) {
   const hop = button('btn btn-primary hundred-hop', 'Hop');
   const replay = button('btn btn-teal hundred-replay', '↺');
   replay.setAttribute('aria-label', 'Watch the hops again');
-  buttons.append(dice, hop, replay);
+  const check = button('btn btn-primary hundred-check', 'Check');
+  buttons.append(dice, hop, check, replay);
+  // The answer box: the device's own number keyboard; Done/Enter checks
+  const answerRow = el('div', 'hundred-answer');
+  const input = el('input', 'hundred-input');
+  input.type = 'text';
+  input.setAttribute('inputmode', 'numeric');
+  input.setAttribute('enterkeyhint', 'done');
+  input.setAttribute('pattern', '[0-9]*');
+  input.setAttribute('maxlength', '3');
+  input.setAttribute('autocomplete', 'off');
+  input.setAttribute('aria-label', 'Your answer');
+  answerRow.append(input);
   const note = el('p', 'hundred-note', 'Best on a tablet');
-  side.append(sumLine, workLine, prompt, buttons, note);
+  side.append(sumLine, answerRow, workLine, prompt, buttons, note);
 
   const board = el('div', 'hundred-board');
   const frame = el('div', 'hundred-frame');
@@ -172,45 +222,93 @@ function mount(container, ctx) {
   container.replaceChildren(root);
 
   // ── Rendering ──
-  const MARKS = ['is-start', 'is-guess', 'is-ten', 'is-one', 'is-here', 'is-answer', 'is-right', 'wrap-out', 'wrap-in'];
+  const MARKS = ['is-start', 'is-guess', 'is-ten', 'is-one', 'is-here', 'is-answer', 'is-right', 'wrap-out', 'wrap-in', 'is-shown'];
+  // Blank grid: these squares show their numbers before the hops (the ones the question gives)
+  const given = () => {
+    const answer = hopPath(sum).answer;
+    return sum.missing === 'amount' ? [sum.start, answer] : sum.missing === 'start' ? [answer] : [sum.start];
+  };
+  function setShown() {
+    const g = given();
+    cells.forEach(c => c && c.classList.toggle('is-shown', g.includes(+c.dataset.n)));
+  }
   function clearMarks() {
-    cells.forEach(c => c && c.classList.remove(...MARKS.filter(m => m !== 'is-start' && m !== 'is-guess')));
+    cells.forEach(c => c && c.classList.remove(...MARKS.filter(m => m !== 'is-start' && m !== 'is-guess' && m !== 'is-target')));
+    if (sum) setShown();
+    grid.classList.toggle('is-blank', prefs.grid === 'blank');
     clearArrows();
     root.querySelectorAll('.confetti').forEach(x => x.remove());
   }
   function setGuessMark() { cells.forEach(c => c && c.classList.toggle('is-guess', +c.dataset.n === guess)); }
   function setLocked() {
-    const locked = phase !== 'guess';
+    const locked = phase !== 'guess' || typing();
     cells.forEach(c => { if (c) c.disabled = locked; });
     grid.classList.toggle('is-locked', locked);
     dice.disabled = phase === 'hopping';
     hop.disabled = phase !== 'guess' || guess === null;
-    hop.classList.toggle('hidden', phase === 'result');
+    hop.classList.toggle('hidden', phase === 'result' || typing());
+    check.classList.toggle('hidden', phase === 'result' || !typing());
+    check.disabled = phase !== 'guess' || input.value === '';
+    answerRow.classList.toggle('hidden', !typing());
+    input.disabled = phase !== 'guess';
+    // No grid: nothing to see until Check
+    board.classList.toggle('is-waiting', prefs.grid === 'none' && !hopped);
     replay.classList.toggle('hidden', !hopped);
     replay.disabled = phase !== 'result';
   }
 
+  const spoken = t => t.replace('−', 'take away').replace('+', 'add').replace('=', 'makes').replace(BOX, 'what number');
+  const ask = () => (prefs.ask === 'missing' ? "What's the missing number?" : typing() ? "What's the answer?" : 'Where will you land?');
+  // The squares marked from the start: the start (unless it's the missing part) and, for a missing amount, the answer
+  function setGivenMarks() {
+    const answer = hopPath(sum).answer;
+    cells.forEach(c => { if (!c) return; const n = +c.dataset.n;
+      c.classList.toggle('is-start', n === sum.start && sum.missing !== 'start');
+      c.classList.toggle('is-target', sum.missing !== null && n === answer); });
+  }
   function newSum() {
     stopTimers(); run++;
-    sum = pickSum(prefs.level, prefs, sum);
-    guess = null; phase = 'guess'; hopped = false;
+    sum = pickQuestion(prefs.level, prefs, sum);
+    guess = null; typed = null; phase = 'guess'; hopped = false;
+    input.value = '';
     clearMarks();
-    cells.forEach(c => c && c.classList.toggle('is-start', +c.dataset.n === sum.start));
+    setGivenMarks();
     setGuessMark();
-    sumLine.textContent = sumText(sum);
-    sumLine.setAttribute('aria-label', sumText(sum).replace('−', 'take away').replace('+', 'add'));
+    // The box is drawn (a bordered span the height of the digits); its text stays ☐ for copy and tests
+    const parts = questionText(sum).split(BOX);
+    sumLine.replaceChildren(...parts.flatMap((t, i) => (i ? [el('span', 'hundred-box', BOX), t] : [t])));
+    sumLine.setAttribute('aria-label', spoken(questionText(sum)));
     workLine.textContent = '';
-    prompt.textContent = 'Where will you land?';
+    prompt.textContent = ask();
     prompt.classList.remove('is-right');
     setLocked();
   }
 
   function place(n) {
-    if (phase !== 'guess') return;
+    if (phase !== 'guess' || typing()) return;
     guess = n;
     setGuessMark();
     prompt.textContent = 'Now press Hop.';
     setLocked();
+  }
+
+  // Typing: digits only, up to 3
+  input.addEventListener('input', () => {
+    const v = input.value.replace(/\D/g, '').slice(0, 3);
+    if (v !== input.value) input.value = v;
+    prompt.textContent = v ? 'Now press Check.' : ask();
+    setLocked();
+  });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  // Check: the star goes where the typed answer puts you on the grid, then the hops play
+  function submit() {
+    if (phase !== 'guess' || !typing() || input.value === '') return;
+    typed = Number(input.value);
+    const at = sum.missing === 'amount' ? (sum.op === '-' ? sum.start - typed : sum.start + typed) : typed;
+    guess = at >= MIN && at <= MAX ? at : null;
+    input.blur(); // closes the keyboard so the hops can be seen
+    setGuessMark();
+    play();
   }
 
   // Wrap arrows: a short hook out of the end of one row and into the start of the next, in the margins
@@ -247,26 +345,29 @@ function mount(container, ctx) {
     const { answer } = hopPath(sum);
     phase = 'result';
     workLine.textContent = working(sum, 3);
+    if (sum.missing) sumLine.textContent = filledText(sum);
+    grid.classList.remove('is-blank'); // the whole grid fills in
     cells.forEach(c => c && c.classList.remove('is-here'));
     cells[answer].classList.add('is-answer');
-    const right = guess === answer;
+    const right = typing() ? typed === solution(sum) : guess === answer;
     prompt.classList.toggle('is-right', right);
     if (right) {
       cells[answer].classList.add('is-right');
       prompt.textContent = 'You worked it out!';
       if (!reduced()) frame.append(confetti());
     } else {
-      prompt.textContent = `You thought ${guess}. It's ${answer}.`;
+      prompt.textContent = `You thought ${typing() ? typed : guess}. It's ${typing() ? solution(sum) : answer}.`;
     }
     setLocked();
   }
 
   function play() {
-    if (!sum || guess === null) return;
+    if (!sum || (guess === null && typed === null)) return;
     stopTimers();
     const myRun = ++run;
-    clearMarks();
     phase = 'hopping'; hopped = true;
+    clearMarks();
+    cells[sum.start].classList.add('is-start', 'is-shown'); // the start shows once the hops begin
     prompt.textContent = 'Watch…';
     prompt.classList.remove('is-right');
     setLocked();
@@ -275,7 +376,7 @@ function mount(container, ctx) {
     let prev = sum.start;
     const mark = ([kind, n]) => {
       cells.forEach(c => c && c.classList.remove('is-here'));
-      cells[n].classList.add(kind === 'ten' ? 'is-ten' : 'is-one', 'is-here');
+      cells[n].classList.add(kind === 'ten' ? 'is-ten' : 'is-one', 'is-here', 'is-shown');
       if (kind === 'one' && cellOf(prev).row !== cellOf(n).row) drawWrap(prev, n);
       prev = n;
     };
@@ -311,7 +412,8 @@ function mount(container, ctx) {
   }
 
   dice.addEventListener('click', () => { if (phase !== 'hopping') newSum(); });
-  hop.addEventListener('click', () => { if (phase === 'guess' && guess !== null) play(); });
+  hop.addEventListener('click', () => { if (phase === 'guess' && guess !== null && !typing()) play(); });
+  check.addEventListener('click', submit);
   replay.addEventListener('click', () => { if (phase === 'result') play(); });
 
   function drawAxes({ size, top, bottom, left, right, font }) {
@@ -377,7 +479,7 @@ function mount(container, ctx) {
     undo.push(cancel);
   }
 
-  // ── Grown-ups panel: level and crossing. Closing after a change deals a new sum. ──
+  // ── Grown-ups panel: level, crossing, grid and ask. Closing after a change deals a new question. ──
   function openPanel() {
     if (root.querySelector('.hundred-panel')) return;
     const before = { ...prefs };
@@ -397,25 +499,42 @@ function mount(container, ctx) {
     const cross = button('btn btn-toggle hundred-crossing');
     cross.append(el('span', '', 'Ones can cross a row'), el('span', 'state'));
     cross.addEventListener('click', () => { prefs = { ...prefs, crossing: !prefs.crossing }; store(); render(); });
+    const choiceRow = (heading, key, list, cls) => {
+      const wrap = el('div', 'hundred-choice');
+      const h = el('h3', 'hundred-choice-title', heading);
+      const row = el('div', 'hundred-choice-row');
+      list.forEach(o => {
+        const b = button(`btn mode-btn ${cls}`, o.label);
+        b.dataset[key] = o.id;
+        b.addEventListener('click', () => { prefs = { ...prefs, [key]: o.id }; store(); render(); });
+        row.append(b);
+      });
+      wrap.append(h, row);
+      return wrap;
+    };
+    const grids = choiceRow('Grid', 'grid', GRIDS, 'hundred-grid-opt');
+    const asks = choiceRow('Ask', 'ask', ASKS, 'hundred-ask-opt');
     const done = button('btn btn-primary hundred-done', 'Done');
     const render = () => {
       levels.querySelectorAll('.hundred-level').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.level === prefs.level)));
       cross.setAttribute('aria-pressed', String(prefs.crossing));
       cross.classList.toggle('hidden', prefs.level !== 3);
+      grids.querySelectorAll('.hundred-grid-opt').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.grid === prefs.grid)));
+      asks.querySelectorAll('.hundred-ask-opt').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ask === prefs.ask)));
     };
     const onKey = e => { if (e.key === 'Escape') close(); };
     const close = () => {
       if (!overlay.isConnected) return;
       overlay.remove();
       document.removeEventListener('keydown', onKey);
-      if (before.level !== prefs.level || before.crossing !== prefs.crossing) newSum();
+      if (['level', 'crossing', 'grid', 'ask'].some(k => before[k] !== prefs[k])) newSum();
       cog.focus({ preventScroll: true });
     };
     done.addEventListener('click', close);
     overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
     document.addEventListener('keydown', onKey);
     undo.push(() => document.removeEventListener('keydown', onKey));
-    panel.append(title, levels, cross, done);
+    panel.append(title, levels, cross, grids, asks, done);
     overlay.append(panel);
     render();
     root.append(overlay);

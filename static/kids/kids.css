@@ -577,6 +577,37 @@ img { display: block; }
 @keyframes hundred-hop { 0% { transform: translateY(0); } 40% { transform: translateY(-14%); } 100% { transform: translateY(0); } }
 @keyframes hundred-pop { 0% { transform: scale(1); } 45% { transform: scale(1.25); } 100% { transform: scale(1); } }
 .hundred-panel-body .hundred-levels { display: flex; flex-direction: column; gap: 12px; }
+/* Stretch: the answer box (device number keyboard), blank grid, no grid, the given answer square */
+.hundred-answer { display: flex; justify-content: center; }
+.hundred-input {
+  width: 4.2ch; height: 72px; padding: 0 8px;
+  font: inherit; font-size: 44px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums;
+  color: var(--ink); background: var(--white); border: 4px solid var(--ink); border-radius: 18px;
+}
+.hundred-input:focus { outline: 4px solid var(--indigo); outline-offset: 2px; }
+.hundred-input:disabled { opacity: 1; color: var(--ink); background: #FFF1C4; }
+.hundred-check { min-width: 140px !important; }
+.hundred-grid.is-blank .hundred-cell:not(.is-shown) .hundred-num { visibility: hidden; }
+.hundred-board.is-waiting .hundred-frame { visibility: hidden; }
+.hundred-cell.is-target { border: 4px dashed var(--green-dk); }
+.hundred-box { display: inline-block; flex: none; width: .9em; height: .95em; margin: 0 .3em; vertical-align: -.1em; color: transparent; border: .09em solid var(--indigo); border-radius: .14em; background: var(--white); overflow: hidden; }
+.corner-panel.hundred-panel-body { width: min(640px, 100%); }
+.hundred-choice-title { margin: 2px 0 6px; font-size: 20px; color: var(--ink-soft); }
+.hundred-choice-row { display: flex; gap: 10px; }
+.corner-panel .hundred-choice-row .btn { flex: 1 1 0; width: auto; padding: 6px 10px; font-size: 22px; line-height: 1.15; }
+@media (min-width: 640px) {
+  .hundred-panel-body .hundred-levels { flex-direction: row; }
+  .corner-panel .hundred-levels .btn { flex: 1 1 0; width: auto; padding: 6px 10px; font-size: 22px; line-height: 1.15; }
+}
+@media (max-width: 480px) { .hundred-sum { font-size: 28px; } }
+/* A short landscape screen (a phone, or the keyboard open): the side packs tighter, clear of the cog */
+@media (orientation: landscape) and (max-height: 520px) {
+  .hundred-side { padding-top: 0; padding-right: calc(var(--touch) + 4px); gap: 6px; }
+  .hundred-sum { font-size: clamp(24px, 3.4vw, 34px); }
+  .hundred-working { font-size: 22px; }
+  .hundred-prompt { font-size: 20px; }
+  .hundred-input { height: 64px; font-size: 36px; }
+}
 .hundred-panel-body .hundred-crossing .state { flex: none; }
 
 @media (orientation: landscape) {

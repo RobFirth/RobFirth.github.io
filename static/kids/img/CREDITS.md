@@ -57,3 +57,4 @@ Simple flat drawings made for this site (64×64 viewBox, palette colours). No th
 | `match.svg` | Match game icon |
 | `flashcards.svg` | Flashcards game icon |
 | `drawings.svg` | Our pictures game icon (a drawing and a crayon) |
+| `hundred.svg` | Hundred square icon (a corner of the grid with hops) |

@@ -1,6 +1,6 @@
 # Spec: Hundred square on the kids page
 
-**Status:** ready to build · **Repos:** `RobFirth.github.io` (game, `static/kids/`), then `firth-family-functions` (kids harness checks in `tests/`) · **Rules change:** none · **New data:** none (one new `localStorage` settings slot)
+**Status:** ready to build · **Repos:** `RobFirth.github.io` (game, `static/kids/`), then `firth-family-functions` (kids harness checks in `tests/`) · **Rules change:** none · **New data:** none (one new `localStorage` settings slot) · **Built in:** site #28, functions #27
 
 ## Privacy rule (read first)
 
@@ -24,7 +24,7 @@ Built **tablet first** (Fire tablets). Phones work but get a "Best on a tablet" 
 ## Module
 
 - `games/hundred.js` exports the default game `{ id: 'hundred', title: 'Hundred square', icon, mount(container, ctx) → cleanup }`, plus pure helpers for the harness:
-  - `validSums(level, { crossing, max })` → every allowed `{ start, op, amount }` for those settings.
+  - `validSums(level, { crossing })` → every allowed `{ start, op, amount }` for those settings.
   - `pickSum(level, opts, prev, rng = Math.random)` → one sum (see Random rules).
   - `hopPath({ start, op, amount })` → `{ tens: [n, …], ones: [n, …], answer }`, the squares visited in order.
   - `cellOf(n)` → `{ row, col }` (both 0-based; `row = ⌈n/10⌉ − 1`, `col = (n − 1) % 10`).
@@ -32,13 +32,12 @@ Built **tablet first** (Fire tablets). Phones work but get a "Best on a tablet" 
 
 ## Settings (grown-ups panel)
 
-Opened by holding a cog for 2 s, the same press-and-hold as Flashcards (reuse the pattern; don't import from `flashcards.js`). Saved with `ctx.settings.save` as `games.hundred = { level, crossing, max }`; unknown values fall back to defaults on load.
+Opened by holding a cog for 2 s, the same press-and-hold as Flashcards (reuse the pattern; don't import from `flashcards.js`). Saved with `ctx.settings.save` as `games.hundred = { level, crossing }`; unknown values fall back to defaults on load. (Changed during the build: there is no `max` setting; every sum stays on the full 1–100 grid, and 100 can be the start or the answer.)
 
 | Setting | Values | Default |
 |---|---|---|
 | `level` | `1` + tens · `2` ± tens · `3` ± anything | `1` |
 | `crossing` | `true` / `false` (only affects level 3; hide or disable it on 1 and 2) | `false` |
-| `max` | `50` / `100` | `100` |
 
 ## Random rules
 
@@ -48,7 +47,7 @@ Opened by holding a cog for 2 s, the same press-and-hold as Flashcards (reuse th
 | 2 | `+` or `−` | 10, 20, … 90 |
 | 3 | `+` or `−` | 11–99 with **both** digits non-zero (always some tens and some ones) |
 
-- The start and the answer are both between 1 and `max`.
+- The start and the answer are both between 1 and 100 (inclusive).
 - **Crossing off** (level 3) means the ones hops stay on one row: the square after the tens hops and the answer are on the same row (`cellOf(p).row === cellOf(answer).row`). So 43 + 25 and 38 + 12 are allowed; 38 + 25, 40 + 13 and 61 − 21 are not (61 − 20 = 41, then 41 − 1 = 40 wraps up a row).
 - **Crossing on** allows both.
 - `pickSum`: on levels 2 and 3, choose `+` or `−` 50/50, then pick uniformly from `validSums` for that op. Never return a sum equal to `prev` (same start, op and amount). Never loop to retry; picking from the list means nothing is ever thrown away. If one op has no valid sums for the settings, use the other.
@@ -58,7 +57,7 @@ Opened by holding a cog for 2 s, the same press-and-hold as Flashcards (reuse th
 
 - **Tens first, then ones.** For `+`, each ten moves down one row; each one moves right one square, wrapping from the end of a row (e.g. 40) to the start of the next (41). For `−`, the tens move up and the ones move left, wrapping from 41 back to 40.
 - Example `34 + 23`: tens 44, 54; ones 55, 56, 57.
-- About 350 ms per hop, with a 500 ms pause between the tens and the ones. Each square visited keeps a mark, tens marks and ones marks in two different styles (not by colour alone; e.g. a filled dot vs a small ring). A wrap is drawn clearly, with a short curved arrow from the end of one row to the start of the next.
+- About 350 ms per hop, with a 500 ms pause between the tens and the ones. Each square visited keeps a mark, tens marks and ones marks in two different styles (not by colour alone): each square a ten-hop lands on (start + 10, + 20, …) is shaded like a tile with a thick border outline; each ones hop gets a small ring. (Changed during the build, from a dot for tens.) A wrap is drawn clearly, with a short curved arrow from the end of one row to the start of the next.
 - **Reduced motion:** no animation. All marks and the answer appear at once.
 
 ## Screen
@@ -87,7 +86,7 @@ Opened by holding a cog for 2 s, the same press-and-hold as Flashcards (reuse th
 
 1. **Site PR** (feature branch from `main`, not this spec branch): `games/hundred.js`, `img/hundred.svg`, credits, CSS, `GAMES` entry, `docs/CHANGELOG.md` line under Unreleased → Added.
 2. **Kids harness PR** (functions repo, alongside the existing kids checks):
-   - **Pure logic, over many seeds:** start and answer always in 1–`max`; amount never 0; level 1 is always `+` and a multiple of 10; levels 1–2 amounts are multiples of 10 ≥ 10; level 3 amounts have both digits non-zero; crossing off never changes row during the ones; crossing on does produce some row changes; no repeat of `prev`; both ops appear on levels 2–3; `max: 50` is respected.
+   - **Pure logic, over many seeds:** start and answer always in 1–100; amount never 0; level 1 is always `+` and a multiple of 10; levels 1–2 amounts are multiples of 10 ≥ 10; level 3 amounts have both digits non-zero; crossing off never changes row during the ones; crossing on does produce some row changes; no repeat of `prev`; both ops appear on levels 2–3; 100 can be the start or the answer.
    - **`hopPath`:** the worked examples above, a `+` wrap (38 + 5), a `−` wrap (61 − 21), and a landing on a multiple of ten (38 + 12).
    - **UI:** tile shown; a sum on open; Hop disabled before a guess and enabled after; the guess moves; hops play in order and the working line builds; right and wrong results; grid locked after the result; ↺ replays; 🎲 gives a new sum and clears marks; settings persist and bad saved values fall back; the panel hides crossing on levels 1–2; reduced motion shows the result straight away; `ctx.say` never called with sound on.
    - **Layout:** squares ≥ 64 px and no scroll at 800×1280 and 1280×800; the phone note and no horizontal overflow at 390×844. Screenshots at those sizes plus the existing ones.
@@ -111,7 +110,7 @@ Sound; the child doing the hops; typed sums; a 1–20 strip for younger children
 ## Acceptance checks
 
 - [ ] The child can't Hop without placing a guess.
-- [ ] Every sum keeps the start and the answer on the grid (1–`max`), with no zero amounts and no repeats in a row.
+- [ ] Every sum keeps the start and the answer on the grid (1–100), with no zero amounts and no repeats in a row.
 - [ ] Crossing off never wraps the ones onto another row; crossing on can.
 - [ ] Tens hops come first, then ones; wraps are drawn; the working line ends `= answer`.
 - [ ] Right and wrong results are both calm, with no score or cross.

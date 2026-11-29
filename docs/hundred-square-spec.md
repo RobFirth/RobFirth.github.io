@@ -57,7 +57,7 @@ Opened by holding a cog for 2 s, the same press-and-hold as Flashcards (reuse th
 
 - **Tens first, then ones.** For `+`, each ten moves down one row; each one moves right one square, wrapping from the end of a row (e.g. 40) to the start of the next (41). For `−`, the tens move up and the ones move left, wrapping from 41 back to 40.
 - Example `34 + 23`: tens 44, 54; ones 55, 56, 57.
-- About 350 ms per hop, with a 500 ms pause between the tens and the ones. Each square visited keeps a mark, tens marks and ones marks in two different styles (not by colour alone): each square a ten-hop lands on (start + 10, + 20, …) is shaded like a tile with a thick border outline; each ones hop gets a small ring. (Changed during the build, from a dot for tens.) A wrap is drawn clearly, with a short curved arrow from the end of one row to the start of the next.
+- About 350 ms per hop, with a 500 ms pause between the tens and the ones. Each square visited keeps a mark, tens marks and ones marks in two different styles each square a hop lands on is shaded like a tile with a thick border outline: teal for tens (start + 10, + 20, …), red for ones, matching the axes. (Changed during the build, by choice: tens and ones now differ by colour only.) A wrap is drawn clearly, with a short curved arrow from the end of one row to the start of the next.
 - **Reduced motion:** no animation. All marks and the answer appear at once.
 
 ## Screen
@@ -65,6 +65,7 @@ Opened by holding a cog for 2 s, the same press-and-hold as Flashcards (reuse th
 - **Sum line** above the grid, large: `34 + 23`. Under it, a working line that builds as the hops play: `34 + 20` → `34 + 20 + 3` → `34 + 20 + 3 = 57`. On levels 1 and 2 it's just `27 + 30 = 57`.
 - **Prompt:** "Where will you land?" until a guess is placed.
 - **Grid:** 100 square buttons, each labelled with its number (`aria-label` too). The start square is highlighted from the moment the sum appears.
+- **Axes** (added during the build): from a `0` at the top-left corner, a red arrow along the top pointing right labelled `1s`, and a teal arrow down the left pointing down labelled `10s`. No numbers along the axes.
 - **Guess:** tapping a square places the marker (e.g. a ⭐ or a pin, not just colour). Tapping another square moves it. The start square can be guessed (it's just wrong).
 - **Buttons:** 🎲 (new sum), **Hop** (disabled until there's a marker), ↺ (replay the hops; shown after the first Hop). Buttons ≥ 64 px.
 - **While hopping**, the grid and buttons don't respond.

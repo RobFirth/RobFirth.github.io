@@ -5,10 +5,11 @@ import match from './games/match.js';
 import flashcards from './games/flashcards.js';
 import drawings from './games/drawings.js';
 import hundred from './games/hundred.js';
+import groups from './games/groups.js';
 import { mountDrawingsAdmin } from './drawings-admin.js';
 
 // Registry: adding a game is one file, one import and one entry here.
-const GAMES = [match, flashcards, drawings, hundred];
+const GAMES = [match, flashcards, drawings, hundred, groups];
 
 // ── Firebase (public web config, duplicated from the family page by design) ──
 const firebaseConfig = {

@@ -168,12 +168,14 @@ function mount(container, ctx) {
   // ── Wheels ──
   const wheelsBox = el('div', 'groups-wheels');
   function makeWheel(kind, label) {
-    const box = el('div', `groups-wheel groups-wheel-${kind}`);
+    // The whole wheel is a button: a tap spins both wheels, like Spin
+    const box = button(`groups-wheel groups-wheel-${kind}`);
     const svg = svgEl('svg', { viewBox: `${-WHEEL_R - 6} ${-WHEEL_R - 20} ${2 * WHEEL_R + 12} ${2 * WHEEL_R + 26}`, class: 'groups-wheel-svg', role: 'img' });
     const rotor = svgEl('g', { class: 'groups-rotor' });
     const pointer = svgEl('path', { class: 'groups-pointer', d: `M 0 ${-WHEEL_R + 10} L -13 ${-WHEEL_R - 16} L 13 ${-WHEEL_R - 16} Z` });
     svg.append(rotor, pointer);
-    box.append(svg, el('div', 'groups-wheel-label', label));
+    box.append(svg, el('span', 'groups-wheel-label', label));
+    box.addEventListener('click', () => doSpin());
     return { kind, label, box, svg, rotor, segments: [], angle: 0 };
   }
   const tableWheel = makeWheel('table', 'Size of each group');
@@ -302,6 +304,7 @@ function mount(container, ctx) {
     root.dataset.phase = phase;
     const answering = phase === 'answer';
     spinBtn.disabled = phase === 'spinning' || phase === 'building';
+    tableWheel.box.disabled = groupsWheel.box.disabled = spinBtn.disabled;
     replay.classList.toggle('hidden', !built || phase === 'spinning' || phase === 'answer' || phase === 'idle');
     replay.disabled = phase !== 'result';
     check.classList.toggle('hidden', !answering);

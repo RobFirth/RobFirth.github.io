@@ -655,7 +655,12 @@ img { display: block; }
 }
 
 /* Wheels */
-.groups-wheel { flex: none; width: var(--wheel, 260px); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.groups-wheel {
+  flex: none; width: var(--wheel, 260px); display: flex; flex-direction: column; align-items: center; gap: 2px;
+  margin: 0; padding: 0; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit;
+  cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.groups-wheel:disabled { cursor: default; opacity: 1; } /* a wheel never fades: it's busy turning */
 .groups-wheel-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .groups-wheel-label { font-size: clamp(16px, 2.4vmin, 20px); font-weight: 700; color: var(--ink-soft); line-height: 1.2; text-align: center; }
 .groups-rotor { transform-box: view-box; transform-origin: 0 0; }

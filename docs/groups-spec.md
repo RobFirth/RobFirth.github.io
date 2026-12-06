@@ -75,7 +75,9 @@ Two modes, set in the grown-ups panel.
 ### Tens and ones (`answer: 'pieces'`)
 
 - The answer box is read-only and shows `?` until a piece is placed, then the value of the pieces (2 tens and 2 ones → `22`).
-- Under it, a dashed **slot** ("Tap a ten or a one" when empty) and two buttons ≥ 64 px: **ten** (with a small bar of 10 dots) and **one** (a single dot). Each tap adds that piece to the slot; tens sit before ones. Tapping a piece in the slot removes it. Limits: 12 tens, 20 ones (more ones than 9 is allowed; the box still shows the total).
+- Under it, a dashed **slot** ("Tap a ten or a one" when empty) and two buttons ≥ 64 px: **ten** (with a small bar of 10 dots) and **one** (a single dot). Each tap adds that piece to the slot; tens sit before ones. Tapping a piece in the slot removes it.
+- **Ten ones make a ten**: the slot never holds 10 loose ones. When the tenth one is added, the ten ones slide together and shrink away (about 500 ms), a ten bar pops in at the end of the tens, and a line under the slot says "10 ones make 1 ten" for about 1.5 s. Buttons and pieces don't respond during the exchange. Reduced motion: the swap happens at once, with the line. This practises exchanging, the step behind crossing a ten in Hundred square.
+- Limits: 12 tens and 9 ones (the answer is at most 120). **one** is disabled at 12 tens and 9 ones; **ten** at 12 tens.
 - No keyboard appears in this mode.
 - Check is disabled until there's at least one piece. Pieces and buttons lock during the build and after the result, until the next spin.
 - **Make tens**: after the groups (and the array, if set), wait `ARRAY_DELAY_MS`, then the dots regroup into the answer as tens bars and loose ones (20 → two bars; 35 → three bars and five dots), with the line `3 tens and 5 ones = 35`. She can compare it with her own pieces, which stay in the slot. ↺ replays from the groups. Reduced motion: shown at once.
@@ -115,7 +117,7 @@ The Hundred square hops made the kids run over 15 minutes. Export the timing con
    - **Pure logic, over many seeds**: `readSettings` keeps or defaults `answer`; `size` always in `tables`; `groups` in 1–12; no repeat of `prev`; fixed never flips; mixed flips sometimes and not always; a single-table setting still works; `readSettings` drops bad values, empty `tables` and unknown tables.
    - **`wheelAngle`**: for every segment of a 3-segment and a 12-segment wheel, the final angle puts that segment's centre under the pointer (within 1°), and adds the requested turns.
    - **UI**: tile shown last; "Spin to start" on open; controls locked while spinning; both wheels show the dealt numbers when stopped; sentence order follows `flipped`; Check disabled until a digit; Enter checks; right and wrong results; rings and running totals match `countOn`; `5 × 4` (flipped) still builds 4 groups of 5; array view when set; ↺ replays; panel settings persist and the last table can't be turned off; closing after a change spins anew; reduced motion shows results at once; `ctx.say` never called with sound on.
-   - **Tens and ones**: no keyboard input in this mode; box shows `?` then the pieces' value; ten and one add, tapping a piece removes it; limits 12 tens and 20 ones; Check disabled until a piece; right and wrong results use the pieces' value; Make tens shows the right bars and ones and line for answers with and without ones (e.g. 20, 35, 120); it follows the array when both are set; controls locked after the result.
+   - **Tens and ones**: no keyboard input in this mode; box shows `?` then the pieces' value; ten and one add, tapping a piece removes it; the tenth one exchanges for a ten (19 + one → 2 tens, 0 ones, the line shown, controls locked during it, instant with reduced motion); limits 12 tens and 9 ones; Check disabled until a piece; right and wrong results use the pieces' value; Make tens shows the right bars and ones and line for answers with and without ones (e.g. 20, 35, 120); it follows the array when both are set; controls locked after the result.
    - **Layout**: 12 groups of 10 fit with no scroll at 800×1280 and 1280×800; wheels ≥ 260 px there; no horizontal overflow at 390×844; menu still fits with five tiles at the existing phone sizes (adjust the four-tile rules if needed, tablet unchanged).
    - Other suite counts unchanged.
 
@@ -141,7 +143,7 @@ Answering with hundreds pieces; division (sharing and grouping — planned for S
 - [ ] Groups always show `groups` rings of `size` dots, with running totals, whichever way round the sentence is.
 - [ ] Mixed order shows both `a × b` and `b × a`; fixed shows only groups × size.
 - [ ] Array view appears only when set.
-- [ ] Tens and ones mode: pieces build the answer with no keyboard, and Make tens shows the answer as bars and ones.
+- [ ] Tens and ones mode: pieces build the answer with no keyboard; a tenth one always exchanges for a ten; Make tens shows the answer as bars and ones.
 - [ ] Calm right/wrong results, no score.
 - [ ] 12 groups of 10 fit at tablet sizes; playable at 390×844.
 - [ ] No sound; other games unchanged.

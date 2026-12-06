@@ -154,6 +154,7 @@ function mount(container, ctx) {
   // State. phase: 'idle' | 'spinning' | 'answer' | 'building' | 'result'
   let phase = 'idle', spin = null, given = null, built = false, run = 0;
   let pieces = { tens: 0, ones: 0 }, exchanging = false;
+  let undoStack = []; // the slot before each change, newest last; Undo steps back through it
   let stage = 'groups'; // the build's view: 'groups' | 'array' | 'tens'
   let exchangeRun = 0;  // the 'ten ones make a ten' line clears only if no newer exchange replaced it
   let rings = [], dots = [], bars = []; // the build's elements
@@ -250,7 +251,10 @@ function mount(container, ctx) {
   const addOne = button('btn btn-plain groups-add groups-add-one');
   addOne.innerHTML = `<span class="groups-add-pic">${ONE_SVG}</span><span>one</span>`;
   addOne.setAttribute('aria-label', 'Add a one');
-  pieceBtns.append(addTen, addOne);
+  const undoBtn = button('btn btn-plain groups-undo');
+  undoBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+  undoBtn.setAttribute('aria-label', 'Undo');
+  pieceBtns.append(addTen, addOne, undoBtn);
   piecesBox.append(slot, exchangeLine, pieceBtns);
 
   // ── The build: rings of dots in one SVG, then the array and the tens ──
@@ -307,6 +311,7 @@ function mount(container, ctx) {
     const piecesOn = answering && !exchanging;
     addTen.disabled = !piecesOn || pieces.tens >= MAX_TENS;
     addOne.disabled = !piecesOn || (pieces.tens >= MAX_TENS && pieces.ones >= MAX_ONES);
+    undoBtn.disabled = !piecesOn || undoStack.length === 0;
     slot.querySelectorAll('.groups-piece').forEach(b => { b.disabled = !piecesOn; });
     slot.classList.toggle('is-locked', !piecesOn);
     cog.classList.toggle('is-busy', phase === 'spinning');
@@ -327,7 +332,7 @@ function mount(container, ctx) {
   }
   function resetAnswer() {
     input.value = '';
-    pieces = { tens: 0, ones: 0 }; exchanging = false;
+    pieces = { tens: 0, ones: 0 }; exchanging = false; undoStack = [];
     exchangeLine.textContent = '';
     renderPieces();
   }
@@ -378,10 +383,13 @@ function mount(container, ctx) {
     const { pieces: next, exchanged } = addPiece(pieces, kind);
     if (!exchanged) {
       if (next.tens === pieces.tens && next.ones === pieces.ones) return;
+      undoStack.push({ ...pieces });
       pieces = next; renderPieces(); answerPrompt(); setLocked();
       return;
     }
-    // The tenth one: show ten loose ones, slide them together, then a ten bar pops in
+    // The tenth one: show ten loose ones, slide them together, then a ten bar pops in.
+    // Undo afterwards goes back to the nine ones, never to ten loose ones.
+    undoStack.push({ ...pieces });
     exchangeLine.textContent = '10 ones make 1 ten';
     const lineRun = ++exchangeRun;
     const clearLine = () => later(() => { if (lineRun === exchangeRun) exchangeLine.textContent = ''; }, ms(EXCHANGE_LINE_MS));
@@ -406,11 +414,21 @@ function mount(container, ctx) {
   }
   function removePiece(kind) {
     if (phase !== 'answer' || exchanging) return;
+    const before = { ...pieces };
     if (kind === 'ten' && pieces.tens > 0) pieces = { ...pieces, tens: pieces.tens - 1 };
     else if (kind === 'one' && pieces.ones > 0) pieces = { ...pieces, ones: pieces.ones - 1 };
     else return;
+    undoStack.push(before);
     renderPieces(); answerPrompt(); setLocked();
   }
+  // Undo: the slot as it was before the last change (an added or removed piece, or an exchange)
+  function undoPiece() {
+    if (phase !== 'answer' || exchanging || !undoStack.length) return;
+    pieces = undoStack.pop();
+    exchangeRun++; exchangeLine.textContent = '';
+    renderPieces(); answerPrompt(); setLocked();
+  }
+  undoBtn.addEventListener('click', undoPiece);
   addTen.addEventListener('click', () => addPieceOf('ten'));
   addOne.addEventListener('click', () => addPieceOf('one'));
 

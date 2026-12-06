@@ -709,6 +709,9 @@ img { display: block; }
 .groups-piece-btns { display: flex; gap: 14px; }
 .groups-add { min-width: 120px; padding: 4px 18px; gap: 8px; }
 .groups-add-pic { display: block; width: 14px; height: 50px; }
+.groups-undo { min-width: 88px; padding: 4px 14px; }
+.groups-undo svg { display: block; width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.groups-undo:disabled { opacity: .45; }
 .groups-add-pic svg { display: block; width: 100%; height: 100%; fill: var(--ink); }
 
 /* The build: rings, then the array and the tens */

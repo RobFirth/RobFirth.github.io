@@ -21,7 +21,9 @@ Built **tablet first**; it must still be playable on a phone.
 - **Dots** are the only objects for now.
 - **Answer first**: the child types the answer before Check, as in Hundred square's Missing number (tablet number keyboard).
 - **Order**: a grown-up setting. *Groups × size* always shows `4 × 5` for 4 groups of 5. *Mixed* shows `4 × 5` or `5 × 4`, 50/50 (same pattern as Hundred square's Ask). **The picture is always groups of the table's size**, so `5 × 4` still builds 4 groups of 5: both sentences give the same answer.
-- **Array view** is a grown-up setting, not every round.
+- **Array view** is a grown-up setting, not every round. It only rearranges the dots into rows (one row per group); it has nothing to do with tens and ones.
+- **Two ways to answer** (grown-up setting): a **typed number** (default) or **tens and ones** pieces, tapped into the answer slot. Both stay.
+- **Prototype**: Rob has a clickable prototype made in web chat (private link in his project notes). It shows the intended look and flow; where it and this spec differ, the spec wins.
 - **No sound**: never calls `ctx.say`.
 - `match.js`, `flashcards.js` and `hundred.js` are **not changed**. Nothing is copied to Tricky Words. If a helper from `hundred.js` seems worth sharing and would need changing, stop and ask.
 
@@ -38,13 +40,14 @@ Icon `img/groups.svg` (simple drawn SVG), credited in `img/CREDITS.md`. Styles i
 
 ## Settings (grown-ups panel)
 
-Press-and-hold cog for 2 s, same pattern as Flashcards and Hundred square. Saved with `ctx.settings.save` as `games.groups = { tables, order, show }`. Closing the panel after a change spins a new question.
+Press-and-hold cog for 2 s, same pattern as Flashcards and Hundred square. Saved with `ctx.settings.save` as `games.groups = { tables, order, show, answer }`. Closing the panel after a change spins a new question.
 
 | Setting | Values | Default |
 |---|---|---|
 | `tables` | any non-empty subset of `[2, 3, 4, 5, 10]` (toggle tiles; the last one can't be turned off) | `[2, 5, 10]` |
 | `order` | `'fixed'` (Groups × size) · `'mixed'` | `'fixed'` |
 | `show` | `'groups'` · `'array'` (Groups then array) | `'groups'` |
+| `answer` | `'type'` (Typed number) · `'pieces'` (Tens and ones) | `'type'` |
 
 ## Random rules
 
@@ -62,8 +65,20 @@ Press-and-hold cog for 2 s, same pattern as Flashcards and Hundred square. Saved
 
 ## Answer
 
+Two modes, set in the grown-ups panel.
+
+### Typed number (`answer: 'type'`)
+
 - A drawn answer box (not the ☐ glyph) holding an `<input inputmode="numeric" pattern="[0-9]*">`, digits only, up to 3. It focuses after the spin so the number keyboard opens.
 - **Check** (≥ 64 px) is disabled until there's at least one digit. The keyboard's Done/Enter also checks. The keyboard closes (input blurs) before the dots build.
+
+### Tens and ones (`answer: 'pieces'`)
+
+- The answer box is read-only and shows `?` until a piece is placed, then the value of the pieces (2 tens and 2 ones → `22`).
+- Under it, a dashed **slot** ("Tap a ten or a one" when empty) and two buttons ≥ 64 px: **ten** (with a small bar of 10 dots) and **one** (a single dot). Each tap adds that piece to the slot; tens sit before ones. Tapping a piece in the slot removes it. Limits: 12 tens, 20 ones (more ones than 9 is allowed; the box still shows the total).
+- No keyboard appears in this mode.
+- Check is disabled until there's at least one piece. Pieces and buttons lock during the build and after the result, until the next spin.
+- **Make tens**: after the groups (and the array, if set), wait `ARRAY_DELAY_MS`, then the dots regroup into the answer as tens bars and loose ones (20 → two bars; 35 → three bars and five dots), with the line `3 tens and 5 ones = 35`. She can compare it with her own pieces, which stay in the slot. ↺ replays from the groups. Reduced motion: shown at once.
 
 ## Groups (the check)
 
@@ -97,9 +112,10 @@ The Hundred square hops made the kids run over 15 minutes. Export the timing con
 
 1. **Site PR** (feature branch from `main`, not this spec branch): `games/groups.js`, `img/groups.svg`, credits, CSS, `GAMES` entry, `docs/CHANGELOG.md` line under Unreleased → Added.
 2. **Kids harness PR** (functions repo):
-   - **Pure logic, over many seeds**: `size` always in `tables`; `groups` in 1–12; no repeat of `prev`; fixed never flips; mixed flips sometimes and not always; a single-table setting still works; `readSettings` drops bad values, empty `tables` and unknown tables.
+   - **Pure logic, over many seeds**: `readSettings` keeps or defaults `answer`; `size` always in `tables`; `groups` in 1–12; no repeat of `prev`; fixed never flips; mixed flips sometimes and not always; a single-table setting still works; `readSettings` drops bad values, empty `tables` and unknown tables.
    - **`wheelAngle`**: for every segment of a 3-segment and a 12-segment wheel, the final angle puts that segment's centre under the pointer (within 1°), and adds the requested turns.
    - **UI**: tile shown last; "Spin to start" on open; controls locked while spinning; both wheels show the dealt numbers when stopped; sentence order follows `flipped`; Check disabled until a digit; Enter checks; right and wrong results; rings and running totals match `countOn`; `5 × 4` (flipped) still builds 4 groups of 5; array view when set; ↺ replays; panel settings persist and the last table can't be turned off; closing after a change spins anew; reduced motion shows results at once; `ctx.say` never called with sound on.
+   - **Tens and ones**: no keyboard input in this mode; box shows `?` then the pieces' value; ten and one add, tapping a piece removes it; limits 12 tens and 20 ones; Check disabled until a piece; right and wrong results use the pieces' value; Make tens shows the right bars and ones and line for answers with and without ones (e.g. 20, 35, 120); it follows the array when both are set; controls locked after the result.
    - **Layout**: 12 groups of 10 fit with no scroll at 800×1280 and 1280×800; wheels ≥ 260 px there; no horizontal overflow at 390×844; menu still fits with five tiles at the existing phone sizes (adjust the four-tile rules if needed, tablet unchanged).
    - Other suite counts unchanged.
 
@@ -116,7 +132,7 @@ Merge the site PR, wait for Pages, and I'll try it on a Fire tablet. No rules de
 
 ## Out of scope
 
-Division (sharing and grouping — planned for Spring Unit 6), objects other than dots, missing number (`4 × ☐ = 20`), sound, tables beyond 2/3/4/5/10, any change to the other games or Tricky Words.
+Answering with hundreds pieces; division (sharing and grouping — planned for Spring Unit 6), objects other than dots, missing number (`4 × ☐ = 20`), sound, tables beyond 2/3/4/5/10, any change to the other games or Tricky Words.
 
 ## Acceptance checks
 
@@ -125,6 +141,7 @@ Division (sharing and grouping — planned for Spring Unit 6), objects other tha
 - [ ] Groups always show `groups` rings of `size` dots, with running totals, whichever way round the sentence is.
 - [ ] Mixed order shows both `a × b` and `b × a`; fixed shows only groups × size.
 - [ ] Array view appears only when set.
+- [ ] Tens and ones mode: pieces build the answer with no keyboard, and Make tens shows the answer as bars and ones.
 - [ ] Calm right/wrong results, no score.
 - [ ] 12 groups of 10 fit at tablet sizes; playable at 390×844.
 - [ ] No sound; other games unchanged.

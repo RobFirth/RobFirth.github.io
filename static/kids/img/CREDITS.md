@@ -59,3 +59,4 @@ Simple flat drawings made for this site (64×64 viewBox, palette colours). No th
 | `drawings.svg` | Our pictures game icon (a drawing and a crayon) |
 | `hundred.svg` | Hundred square icon (a corner of the grid with hops) |
 | `groups.svg` | Groups icon (four rings of five dots) |
+| `bonds.svg` | Bonds icon (a part-whole model, 10 → 3 and 7) |

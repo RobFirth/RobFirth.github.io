@@ -887,6 +887,8 @@ img { display: block; }
 .bonds-card-frame .bonds-dot.is-on { stroke-width: 2; }
 .bonds-card-front.is-a .bonds-card-frame .bonds-dot { fill: var(--coral); stroke: var(--coral-dk); }
 .bonds-card-front.is-b .bonds-card-frame .bonds-dot { fill: var(--teal); stroke: var(--teal-dk); }
+.bonds-card-front.is-plain .bonds-card-num { color: var(--indigo); }
+.bonds-card-front.is-plain .bonds-card-frame .bonds-dot { fill: #8C84D6; stroke: var(--indigo); }
 
 /* Grown-ups panel */
 .corner-panel.bonds-panel-body { width: min(640px, 100%); }
@@ -894,11 +896,12 @@ img { display: block; }
 .bonds-choice-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .corner-panel .bonds-choice-row .btn { flex: 1 1 0; width: auto; padding: 6px 10px; font-size: 22px; line-height: 1.15; }
 .bonds-choice-row.bonds-wholes-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
-/* A phone on its side: Missing and Counters side by side so the panel fits without scrolling */
+/* A phone on its side: two choices a row (Pairs cards beside Done) so the panel fits without scrolling */
 @media (orientation: landscape) and (max-height: 520px) {
   .corner.bonds-panel { padding: 8px; }
   .corner-panel.bonds-panel-body { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; width: min(760px, 100%); padding: 14px 18px; }
-  .bonds-panel-body h2, .bonds-panel-body .bonds-choice:first-of-type, .bonds-panel-body .bonds-done { grid-column: 1 / -1; }
+  .bonds-panel-body h2, .bonds-panel-body .bonds-choice:first-of-type { grid-column: 1 / -1; }
+  .corner-panel .bonds-done { align-self: end; }
   .bonds-choice-title { margin: 0 0 4px; font-size: 18px; }
 }
 

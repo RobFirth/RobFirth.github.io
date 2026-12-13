@@ -19,7 +19,12 @@ export const COUNTERS = [
   { id: 'frame', label: 'Ten frame' },
   { id: 'numbers', label: 'Numbers only' }
 ];
-export const DEFAULTS = Object.freeze({ wholes: Object.freeze([10]), missing: 'part', counters: 'frame' });
+// Pairs cards: the smaller part coral and the larger teal (a hint: coral only matches teal), or all one colour
+export const CARDS = [
+  { id: 'colours', label: 'Two colours' },
+  { id: 'plain', label: 'One colour' }
+];
+export const DEFAULTS = Object.freeze({ wholes: Object.freeze([10]), missing: 'part', counters: 'frame', cards: 'colours' });
 
 // ── Pure logic ──
 // Settings from storage, made safe: unknown values fall back to the defaults; unknown wholes are dropped
@@ -29,7 +34,8 @@ export function readSettings(saved) {
   return {
     wholes: wholes.length ? wholes : [...DEFAULTS.wholes],
     missing: MISSING.some(o => o.id === s.missing) ? s.missing : DEFAULTS.missing,
-    counters: COUNTERS.some(o => o.id === s.counters) ? s.counters : DEFAULTS.counters
+    counters: COUNTERS.some(o => o.id === s.counters) ? s.counters : DEFAULTS.counters,
+    cards: CARDS.some(o => o.id === s.cards) ? s.cards : DEFAULTS.cards
   };
 }
 
@@ -419,7 +425,7 @@ function mount(container, ctx) {
     updateProgress();
 
     const cardEls = state.cards.map((card, i) => {
-      const v = cardValue(card), part = card.kind === 'picture' ? 'a' : 'b';
+      const v = cardValue(card), part = prefs.cards === 'plain' ? 'plain' : card.kind === 'picture' ? 'a' : 'b';
       const b = button('card bonds-card');
       b.dataset.index = i; b.dataset.value = String(v); b.dataset.bond = card.word; b.dataset.kind = card.kind;
       b.setAttribute('aria-label', 'Card');
@@ -549,7 +555,7 @@ function mount(container, ctx) {
     screenUndo.push(cancel);
   }
 
-  // ── Grown-ups panel: wholes, missing, counters. Closing after a change deals a new round (stars kept). ──
+  // ── Grown-ups panel: wholes, missing, counters, pairs cards. Closing after a change deals a new round (stars kept). ──
   function openPanel(cog) {
     if (root.querySelector('.bonds-panel')) return;
     const before = JSON.stringify(prefs);
@@ -582,11 +588,11 @@ function mount(container, ctx) {
       });
       return row;
     };
-    const missing = choiceRow('missing', MISSING), counters = choiceRow('counters', COUNTERS);
+    const missing = choiceRow('missing', MISSING), counters = choiceRow('counters', COUNTERS), cards = choiceRow('cards', CARDS);
     const done = button('btn btn-primary bonds-done', 'Done');
     const render = () => {
       wholesRow.querySelectorAll('.bonds-whole-opt').forEach(b => b.setAttribute('aria-pressed', String(prefs.wholes.includes(+b.dataset.whole))));
-      [[missing, 'missing'], [counters, 'counters']].forEach(([row, key]) =>
+      [[missing, 'missing'], [counters, 'counters'], [cards, 'cards']].forEach(([row, key]) =>
         row.querySelectorAll(`.bonds-${key}-opt`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[key] === prefs[key]))));
     };
     const onKey = e => { if (e.key === 'Escape') close(); };
@@ -601,7 +607,7 @@ function mount(container, ctx) {
     overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
     document.addEventListener('keydown', onKey);
     screenUndo.push(() => document.removeEventListener('keydown', onKey));
-    panel.append(title, section('Wholes', wholesRow), section('Missing', missing), section('Counters', counters), done);
+    panel.append(title, section('Wholes', wholesRow), section('Missing', missing), section('Counters', counters), section('Pairs cards', cards), done);
     overlay.append(panel);
     render();
     root.append(overlay);

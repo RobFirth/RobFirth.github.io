@@ -1,6 +1,8 @@
 // Clock: a clock to explore for telling the time. Not a game: no score, no timer, nothing saved except
 // the settings. Either hand drags and the other follows. The digital times show beside it and change with the
-// hands. The child says the time first, then taps a card to see the words and hear them.
+// hands. The clocks show the time; the cards say it,
+// two ways: with past and to, and just the numbers. The 24-hour clock is only read: people say 15:40 as "three forty".
+// The child says it first, then taps a card to check.
 // Times are whole minutes since midnight (0–1439). Everything shown or said about one comes from
 // describe(); the DOM code below only renders it.
 
@@ -51,11 +53,6 @@ const two = n => String(n).padStart(2, '0');
 const hour12 = h => h % 12 || 12;
 const minuteWords = m => (m < 10 ? `oh ${word(m)}` : word(m));
 
-// How a 24-hour time is said. Kept on its own: change it here if class teaches it differently.
-export function words24(h, m) {
-  const hour = h === 0 ? (m === 0 ? 'zero' : 'zero zero') : h < 10 ? `oh ${word(h)}` : word(h);
-  return m === 0 ? `${hour} hundred` : `${hour} ${minuteWords(m)}`;
-}
 function partOfDay(h) {
   if (h < 1) return 'at night';
   if (h < 12) return 'in the morning';
@@ -63,28 +60,26 @@ function partOfDay(h) {
   return h < 21 ? 'in the evening' : 'at night';
 }
 
-// Everything shown or said about a time. `words` is in pieces so minutes and hour can have their colours.
+const join = words => words.map(w => w.text).join(' ');
+
+// Everything shown or said about a time. Words come in pieces so minutes and hour can have their colours.
 export function describe(t) {
   const h = Math.floor(t / 60), m = t % 60, pm = h >= 12, to = m > 30;
-  const next = hour12(h + 1), left = to ? 60 - m : m, plural = left === 1 ? '' : 's';
-  const when = t === 0 ? 'midnight' : partOfDay(h);
-  const minutes = left === 15 ? 'quarter' : left === 30 ? 'half' : word(left) + (left % 5 ? ` minute${plural}` : '');
+  const left = to ? 60 - m : m, hour = word(hour12(h));
+  const minutes = left === 15 ? 'quarter' : left === 30 ? 'half' : word(left) + (left % 5 ? ` minute${left === 1 ? '' : 's'}` : '');
   // 12:00 in the day has its own names, so it is never "twelve o'clock" in words
-  const words = t === 720 ? [{ kind: 'hour', text: 'midday' }] : m === 0
-    ? [{ kind: 'hour', text: word(hour12(h)) }, { kind: '', text: "o'clock" }]
-    : [{ kind: 'minute', text: minutes }, { kind: '', text: to ? 'to' : 'past' }, { kind: 'hour', text: word(to ? next : hour12(h)) }];
-  const phrase = words.map(w => w.text).join(' ');
-  // The 12-hour card reads the digits, so it is "three pm", not "three o'clock". Twelve pm confuses people: use the names.
-  const twelve = t === 0 ? 'twelve midnight' : t === 720 ? 'twelve noon' : null;
-  const digits12 = word(hour12(h)) + (m === 0 ? '' : ` ${minuteWords(m)}`);
+  const words = t === 720 ? [{ kind: 'hour', text: 'midday' }, { kind: '', text: 'or' }, { kind: 'hour', text: 'twelve noon' }]
+    : m === 0 ? [{ kind: 'hour', text: hour }, { kind: '', text: "o'clock" }]
+      : [{ kind: 'minute', text: minutes }, { kind: '', text: to ? 'to' : 'past' }, { kind: 'hour', text: to ? word(hour12(h + 1)) : hour }];
+  // Just the numbers, so it is "three pm", not "three o'clock". Twelve pm confuses people: use the names.
+  const numbers = t % 720 === 0 ? [{ kind: 'hour', text: pm ? 'twelve noon' : 'twelve midnight' }]
+    : [{ kind: 'hour', text: hour }, ...(m ? [{ kind: 'minute', text: minuteWords(m) }] : []), { kind: '', text: pm ? 'pm' : 'am' }];
+  const phrase = join(words);
   return {
-    h, m, pm, to, left, words, phrase,
-    note: t === 720 ? 'or twelve noon' : m === 0 ? when : to ? `${left} more minute${plural} until ${next}:00` : `${m} minute${plural} after ${hour12(h)}:00`,
-    sayWords: t === 720 ? 'midday, or twelve noon' : t === 0 ? `${phrase}, ${when}` : `${phrase} ${when}`,
-    hour12: String(hour12(h)), hour24: two(h), minute: two(m),
-    said12: twelve || `${digits12} ${pm ? 'pm' : 'am'}`, say12: twelve || `${digits12} ${pm ? 'P M' : 'A M'}`,
-    said24: words24(h, m),
-    link: h > 12 ? `${h - 12} + 12 = ${h}` : h === 12 ? '12 stays 12' : h === 0 ? 'a new day starts at 00' : 'same hour as am'
+    h, m, pm, to, left, words, numbers,
+    digits12: { hour: String(hour12(h)), minute: two(m) }, digits24: { hour: two(h), minute: two(m) },
+    say: t === 720 ? phrase : t === 0 ? `${phrase}, midnight` : `${phrase} ${partOfDay(h)}`,
+    sayNumbers: join(numbers).replace(/ am$/, ' A M').replace(/ pm$/, ' P M'), // letters, so a voice spells them out
   };
 }
 
@@ -101,7 +96,8 @@ const GRAB = 32;             // degrees either side of a hand that pick it up
 const HUB = 12;              // too close to the middle to have an angle
 const LABELS = [["o'clock"], ['5 past'], ['10 past'], ['quarter', 'past'], ['20 past'], ['25 past'], ['half past'], ['25 to'], ['20 to'], ['quarter', 'to'], ['10 to'], ['5 to']];
 const ASK = 'Say it, then tap';
-const CARDS = [{ id: 'words', title: 'In words' }, { id: '12', title: '12-hour' }, { id: '24', title: '24-hour' }];
+const NO_DIGITS = '– –';
+const CARDS = [{ id: 'words', title: 'Past and to' }, { id: 'numbers', title: 'Just the numbers' }];
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -192,12 +188,43 @@ function mount(container, ctx) {
 
   // ── Steps ──
   const steps = el('div', 'clock-steps');
-  const back = button('btn btn-plain clock-back', '◀ Back'), dice = button('btn btn-primary clock-dice', 'Surprise me'), on = button('btn btn-plain clock-on', 'On ▶');
+  const back = button('btn btn-plain clock-back'), dice = button('btn btn-primary clock-dice', 'Surprise me'), on = button('btn btn-plain clock-on');
+  back.append('◀', el('span', 'clock-long', ' Back')); on.append(el('span', 'clock-long', 'On '), '▶');
   back.setAttribute('aria-label', 'Back one step'); on.setAttribute('aria-label', 'On one step');
   back.addEventListener('click', () => setTime(stepFrom(t, prefs.snap, -1)));
   on.addEventListener('click', () => setTime(stepFrom(t, prefs.snap, 1)));
   dice.addEventListener('click', () => setTime(pickTime(prefs.snap, t)));
-  steps.append(back, dice, on);
+  const cog = button('cog clock-cog');
+  cog.setAttribute('aria-label', 'Grown-ups: press and hold');
+  cog.innerHTML = COG;
+  const hint = el('p', 'clock-hint hidden', 'Hold the cog for 2 seconds.');
+  hint.setAttribute('role', 'status');
+  steps.append(back, dice, on, cog, hint);
+
+  // ── The digital clock, 12-hour and 24-hour, and beside it the switch that changes both ──
+  const digitalRow = el('div', 'clock-digital-row'), digital = el('div', 'clock-digital');
+  const makeFace = (id, title) => {
+    const box = el('div', 'clock-face'), digits = el('span', 'clock-digits');
+    box.dataset.face = id;
+    const text = el('div', 'clock-face-text');
+    text.append(el('span', 'clock-face-title', title), digits);
+    box.append(text);
+    digital.append(box);
+    return { box, digits };
+  };
+  const face12 = makeFace('12', '12-hour'), face24 = makeFace('24', '24-hour');
+  const half = el('div', 'clock-seg clock-half-day');
+  half.setAttribute('role', 'group');
+  half.setAttribute('aria-label', 'Morning or after midday');
+  const halfBtns = [['am', 'am, morning'], ['pm', 'pm, after midday']].map(([name, label], i) => {
+    const b = button('clock-seg-btn clock-ampm', name);
+    b.dataset.half = name;
+    b.setAttribute('aria-label', label);
+    b.addEventListener('click', () => setTime(t % 720 + i * 720));
+    half.append(b);
+    return b;
+  });
+  digitalRow.append(digital, half);
 
   // ── Cards ──
   const cardsBox = el('div', 'clock-cards');
@@ -205,63 +232,44 @@ function mount(container, ctx) {
   CARDS.forEach(({ id, title }) => {
     const b = button('clock-card');
     b.dataset.card = id;
-    const text = el('span', 'clock-card-text');
-    const main = el('span', 'clock-card-main'), note = el('span', 'clock-card-note'), icon = el('span', 'clock-card-icon');
+    const main = el('span', 'clock-card-main'), icon = el('span', 'clock-card-icon');
     icon.innerHTML = SPEAKER;
-    text.append(el('span', 'clock-card-title', title), note, main);
-    b.append(text, icon);
+    b.append(el('span', 'clock-card-title', title), main, icon);
     b.addEventListener('click', () => {
       open.add(id); render();
       const d = describe(t);
-      if (canSay()) try { ctx.say(id === 'words' ? d.sayWords : id === '12' ? d.say12 : d.said24); } catch (e) { /* speech is a bonus */ }
+      if (canSay()) try { ctx.say(id === 'words' ? d.say : d.sayNumbers); } catch (e) { /* speech is a bonus */ }
     });
-    cards[id] = { box: b, main, note, icon };
+    cards[id] = { box: b, main, icon };
     cardsBox.append(b);
   });
 
-  // ── Day strip, am/pm and the cog ──
+  // ── Day strip ──
   const strip = el('div', 'clock-strip');
   strip.setAttribute('aria-hidden', 'true');
   const bar = el('div', 'clock-strip-bar'), marker = el('span', 'clock-strip-mark'), ticks = el('div', 'clock-strip-ticks');
   bar.append(marker);
   ['midnight', '6 am', 'midday', '6 pm', 'midnight'].forEach(x => ticks.append(el('span', '', x)));
   strip.append(bar, ticks);
-  const foot = el('div', 'clock-foot');
-  const half = el('div', 'clock-seg clock-half-day');
-  half.setAttribute('role', 'group');
-  half.setAttribute('aria-label', 'Morning or after midday');
-  const halfBtns = [['am', 'morning'], ['pm', 'after midday']].map(([name, small], i) => {
-    const b = button('clock-seg-btn clock-ampm');
-    b.dataset.half = name;
-    b.append(el('span', '', name), el('small', '', small));
-    b.addEventListener('click', () => setTime(t % 720 + i * 720));
-    half.append(b);
-    return b;
-  });
-  const cog = button('cog clock-cog');
-  cog.setAttribute('aria-label', 'Grown-ups: press and hold');
-  cog.innerHTML = COG;
-  const hint = el('p', 'clock-hint hidden', 'Hold the cog for 2 seconds.');
-  hint.setAttribute('role', 'status');
-  foot.append(half, cog, hint);
-
-  root.append(snapBox, stage, steps, cardsBox, strip, foot);
+  root.append(snapBox, stage, digitalRow, cardsBox, strip, steps);
   container.replaceChildren(root);
 
   // ── Rendering ──
-  function fillCard(id, parts, notes) {
-    // Waiting for a tap: the words card is covered whole; the others keep their digits unless a grown-up hides them
-    const c = cards[id], waiting = prefs.cover && !open.has(id), covered = waiting && (id === 'words' || !prefs.digital);
+  const pieces = words => words.flatMap((w, i) => [i ? ' ' : '', w.kind ? el('span', `is-${w.kind}`, w.text) : w.text]);
+  const waiting = id => prefs.cover && !open.has(id);
+  function fillCard(id, words) {
+    const c = cards[id], covered = waiting(id);
     c.box.classList.toggle('is-covered', covered);
-    c.box.classList.toggle('is-asking', waiting && !covered);
     c.icon.classList.toggle('hidden', !canSay());
-    if (covered) { c.main.replaceChildren(ASK); c.note.replaceChildren(); }
-    else {
-      c.main.replaceChildren(...parts.map(p => (p.kind ? el('span', `is-${p.kind}`, p.text) : p.text)));
-      c.note.replaceChildren(...(waiting ? [ASK] : notes).map(n => el('span', '', n)));
-    }
+    c.main.replaceChildren(...(covered ? [ASK] : pieces(words)));
     // Long phrases get smaller letters, so a card never grows
     c.main.style.setProperty('--len', String(Math.max(14, c.main.textContent.length)));
+  }
+  // The digits always show, unless a grown-up hides them: then they wait for the numbers card
+  function fillFace(face, { hour, minute }, half = '') {
+    const hide = !prefs.digital && waiting('numbers');
+    face.digits.replaceChildren(el('span', 'is-hour', hide ? NO_DIGITS : hour), ':', el('span', 'is-minute', hide ? NO_DIGITS : minute), ...(half ? [el('span', 'clock-digits-half', half)] : []));
+    face.digits.classList.toggle('is-hidden', hide);
   }
   function render() {
     const d = describe(t), a = handAngles(t);
@@ -269,15 +277,17 @@ function mount(container, ctx) {
     setHand(hourHand, a.hour, HOUR_LEN); setHand(minuteHand, a.minute, MINUTE_LEN);
     arcEl.setAttribute('d', d.m === 0 ? '' : d.to ? arc(a.minute, 359.99) : arc(0, a.minute));
     arcEl.setAttribute('class', `clock-arc ${d.to ? 'is-to' : 'is-past'}`);
-    fillCard('words', d.words.flatMap((w, i) => (i ? [{ text: ' ' }, w] : [w])), [d.note]);
-    fillCard('12', [{ kind: 'hour', text: d.hour12 }, { text: ':' }, { kind: 'minute', text: d.minute }, { text: d.pm ? ' pm' : ' am' }], [`“${d.said12}”`]);
-    fillCard('24', [{ kind: 'hour', text: d.hour24 }, { text: ':' }, { kind: 'minute', text: d.minute }], [`“${d.said24}”`, d.link]);
-    cards['24'].box.classList.toggle('hidden', !prefs.h24);
+    fillCard('words', d.words); fillCard('numbers', d.numbers);
+    fillFace(face12, d.digits12, d.pm ? 'pm' : 'am'); fillFace(face24, d.digits24);
+    face24.box.classList.toggle('hidden', !prefs.h24);
+    // The top of the 24-hour ring is 12 for the hour after midday, so it agrees with the digital clock
+    const top24 = face.querySelector('.clock-num24');
+    if (top24) top24.textContent = d.h === 12 ? '12' : '00';
     marker.style.left = `${t / DAY * 100}%`;
     snapBtns.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.snap === prefs.snap)));
     halfBtns.forEach(b => b.setAttribute('aria-pressed', String((b.dataset.half === 'pm') === d.pm)));
     svg.setAttribute('aria-valuenow', t);
-    svg.setAttribute('aria-valuetext', !prefs.cover || open.has('words') ? d.sayWords : prefs.digital ? `${d.hour12}:${d.minute} ${d.pm ? 'pm' : 'am'}` : 'Say the time, then tap a card to check');
+    svg.setAttribute('aria-valuetext', !waiting('words') ? d.say : prefs.digital ? `${d.digits12.hour}:${d.digits12.minute} ${d.pm ? 'pm' : 'am'}` : 'Say the time, then tap a card to check');
   }
   function setTime(next) {
     if (next === t) return;

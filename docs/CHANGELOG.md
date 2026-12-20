@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Espresso: a collapsed Charts card on the bean list covering every bean, archived included: where shots land with the four most recent bags in colour; grind and shot time by days off roast, one line per bag; and caff, decaf or all heat maps of grind × time and time × ratio, drawn as smoothed density contours in viridis with each shot as a dot (Smooth or Detailed).
 
 ### Fixed
+- Clock: 12:00 in words is "midday" or "twelve noon", not "twelve o'clock".
 - Hundred square: on an 800-wide landscape screen the Missing number question no longer spills out of its column.
 
 ### Changed

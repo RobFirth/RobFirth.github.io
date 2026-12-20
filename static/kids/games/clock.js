@@ -67,17 +67,18 @@ function partOfDay(h) {
 export function describe(t) {
   const h = Math.floor(t / 60), m = t % 60, pm = h >= 12, to = m > 30;
   const next = hour12(h + 1), left = to ? 60 - m : m, plural = left === 1 ? '' : 's';
-  const when = t === 0 ? 'midnight' : t === 720 ? 'midday' : partOfDay(h);
+  const when = t === 0 ? 'midnight' : partOfDay(h);
   const minutes = left === 15 ? 'quarter' : left === 30 ? 'half' : word(left) + (left % 5 ? ` minute${plural}` : '');
-  const words = m === 0
+  // 12:00 in the day has its own names, so it is never "twelve o'clock" in words
+  const words = t === 720 ? [{ kind: 'hour', text: 'midday' }] : m === 0
     ? [{ kind: 'hour', text: word(hour12(h)) }, { kind: '', text: "o'clock" }]
     : [{ kind: 'minute', text: minutes }, { kind: '', text: to ? 'to' : 'past' }, { kind: 'hour', text: word(to ? next : hour12(h)) }];
   const phrase = words.map(w => w.text).join(' ');
   const said12 = m === 0 ? `${word(hour12(h))} o'clock` : `${word(hour12(h))} ${minuteWords(m)}`;
   return {
     h, m, pm, to, left, words, phrase,
-    note: m === 0 ? when : to ? `${left} more minute${plural} until ${next}:00` : `${m} minute${plural} after ${hour12(h)}:00`,
-    sayWords: t === 0 || t === 720 ? `${phrase}, ${when}` : `${phrase} ${when}`,
+    note: t === 720 ? 'or twelve noon' : m === 0 ? when : to ? `${left} more minute${plural} until ${next}:00` : `${m} minute${plural} after ${hour12(h)}:00`,
+    sayWords: t === 720 ? 'midday, or twelve noon' : t === 0 ? `${phrase}, ${when}` : `${phrase} ${when}`,
     hour12: String(hour12(h)), hour24: two(h), minute: two(m),
     said12, say12: `${said12}, ${pm ? 'P M' : 'A M'}`,
     said24: words24(h, m),

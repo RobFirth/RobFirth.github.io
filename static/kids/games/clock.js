@@ -1,6 +1,6 @@
 // Clock: a clock to explore for telling the time. Not a game: no score, no timer, nothing saved except
-// the settings. Either hand drags and the other follows. The child says the time first, then taps a card
-// to see it and hear it: in words, 12-hour and 24-hour.
+// the settings. Either hand drags and the other follows. The digital times show beside it and change with the
+// hands. The child says the time first, then taps a card to see the words and hear them.
 // Times are whole minutes since midnight (0–1439). Everything shown or said about one comes from
 // describe(); the DOM code below only renders it.
 
@@ -15,7 +15,7 @@ export const SNAPS = [
   { id: 5, label: '5 minutes', short: '5 min' },
   { id: 1, label: '1 minute', short: '1 min' }
 ];
-export const DEFAULTS = Object.freeze({ snap: 5, cover: true, labels: true, h24: true });
+export const DEFAULTS = Object.freeze({ snap: 5, cover: true, digital: true, labels: true, h24: true });
 
 // ── Pure logic ──
 const mod = (a, b) => ((a % b) + b) % b;
@@ -24,7 +24,7 @@ const mod = (a, b) => ((a % b) + b) % b;
 export function readSettings(saved) {
   const s = saved && typeof saved === 'object' ? saved : {};
   const flag = k => (typeof s[k] === 'boolean' ? s[k] : DEFAULTS[k]);
-  return { snap: SNAPS.some(x => x.id === s.snap) ? s.snap : DEFAULTS.snap, cover: flag('cover'), labels: flag('labels'), h24: flag('h24') };
+  return { snap: SNAPS.some(x => x.id === s.snap) ? s.snap : DEFAULTS.snap, cover: flag('cover'), digital: flag('digital'), labels: flag('labels'), h24: flag('h24') };
 }
 
 export const snapTo = (t, snap) => mod(Math.round(t / snap) * snap, DAY);
@@ -74,13 +74,15 @@ export function describe(t) {
     ? [{ kind: 'hour', text: word(hour12(h)) }, { kind: '', text: "o'clock" }]
     : [{ kind: 'minute', text: minutes }, { kind: '', text: to ? 'to' : 'past' }, { kind: 'hour', text: word(to ? next : hour12(h)) }];
   const phrase = words.map(w => w.text).join(' ');
-  const said12 = m === 0 ? `${word(hour12(h))} o'clock` : `${word(hour12(h))} ${minuteWords(m)}`;
+  // The 12-hour card reads the digits, so it is "three pm", not "three o'clock". Twelve pm confuses people: use the names.
+  const twelve = t === 0 ? 'twelve midnight' : t === 720 ? 'twelve noon' : null;
+  const digits12 = word(hour12(h)) + (m === 0 ? '' : ` ${minuteWords(m)}`);
   return {
     h, m, pm, to, left, words, phrase,
     note: t === 720 ? 'or twelve noon' : m === 0 ? when : to ? `${left} more minute${plural} until ${next}:00` : `${m} minute${plural} after ${hour12(h)}:00`,
     sayWords: t === 720 ? 'midday, or twelve noon' : t === 0 ? `${phrase}, ${when}` : `${phrase} ${when}`,
     hour12: String(hour12(h)), hour24: two(h), minute: two(m),
-    said12, say12: `${said12}, ${pm ? 'P M' : 'A M'}`,
+    said12: twelve || `${digits12} ${pm ? 'pm' : 'am'}`, say12: twelve || `${digits12} ${pm ? 'P M' : 'A M'}`,
     said24: words24(h, m),
     link: h > 12 ? `${h - 12} + 12 = ${h}` : h === 12 ? '12 stays 12' : h === 0 ? 'a new day starts at 00' : 'same hour as am'
   };
@@ -98,6 +100,7 @@ const HOUR_ZONE = 84;        // a press further out than this always means the m
 const GRAB = 32;             // degrees either side of a hand that pick it up
 const HUB = 12;              // too close to the middle to have an angle
 const LABELS = [["o'clock"], ['5 past'], ['10 past'], ['quarter', 'past'], ['20 past'], ['25 past'], ['half past'], ['25 to'], ['20 to'], ['quarter', 'to'], ['10 to'], ['5 to']];
+const ASK = 'Say it, then tap';
 const CARDS = [{ id: 'words', title: 'In words' }, { id: '12', title: '12-hour' }, { id: '24', title: '24-hour' }];
 
 function el(tag, cls, text) {
@@ -247,13 +250,15 @@ function mount(container, ctx) {
 
   // ── Rendering ──
   function fillCard(id, parts, notes) {
-    const c = cards[id], covered = prefs.cover && !open.has(id);
+    // Waiting for a tap: the words card is covered whole; the others keep their digits unless a grown-up hides them
+    const c = cards[id], waiting = prefs.cover && !open.has(id), covered = waiting && (id === 'words' || !prefs.digital);
     c.box.classList.toggle('is-covered', covered);
+    c.box.classList.toggle('is-asking', waiting && !covered);
     c.icon.classList.toggle('hidden', !canSay());
-    if (covered) { c.main.replaceChildren('Say it, then tap'); c.note.replaceChildren(); }
+    if (covered) { c.main.replaceChildren(ASK); c.note.replaceChildren(); }
     else {
       c.main.replaceChildren(...parts.map(p => (p.kind ? el('span', `is-${p.kind}`, p.text) : p.text)));
-      c.note.replaceChildren(...notes.map(n => el('span', '', n)));
+      c.note.replaceChildren(...(waiting ? [ASK] : notes).map(n => el('span', '', n)));
     }
     // Long phrases get smaller letters, so a card never grows
     c.main.style.setProperty('--len', String(Math.max(14, c.main.textContent.length)));
@@ -272,7 +277,7 @@ function mount(container, ctx) {
     snapBtns.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.snap === prefs.snap)));
     halfBtns.forEach(b => b.setAttribute('aria-pressed', String((b.dataset.half === 'pm') === d.pm)));
     svg.setAttribute('aria-valuenow', t);
-    svg.setAttribute('aria-valuetext', prefs.cover && !open.has('words') ? 'Say the time, then tap a card to check' : d.sayWords);
+    svg.setAttribute('aria-valuetext', !prefs.cover || open.has('words') ? d.sayWords : prefs.digital ? `${d.hour12}:${d.minute} ${d.pm ? 'pm' : 'am'}` : 'Say the time, then tap a card to check');
   }
   function setTime(next) {
     if (next === t) return;
@@ -344,7 +349,7 @@ function mount(container, ctx) {
     const panel = el('div', 'corner-panel');
     const title = el('h2', '', 'Grown-ups'); title.id = 'clock-panel-title';
     panel.append(title);
-    [['cover', 'Cover answers'], ['labels', 'Clock labels'], ['h24', '24-hour']].forEach(([key, name]) => {
+    [['cover', 'Cover answers'], ['digital', 'Show digital'], ['labels', 'Clock labels'], ['h24', '24-hour']].forEach(([key, name]) => {
       const b = button('btn btn-toggle clock-opt');
       b.dataset.opt = key;
       b.append(name, el('span', 'state'));

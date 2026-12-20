@@ -95,16 +95,27 @@ img { display: block; }
 }
 .tile:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
 .tile img { width: 112px; height: 112px; }
-/* Phones: six tiles fit without scrolling (two columns when narrow, one row on a short landscape screen) */
+/* Phones: seven tiles fit without scrolling (two columns when narrow, one row on a short landscape screen) */
 @media (max-width: 480px) {
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .tile { min-height: 170px; padding: 14px 8px; font-size: 22px; text-align: center; line-height: 1.15; }
-  .tile img { width: 88px; height: 88px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 170px); gap: 14px; }
+  .tile { min-height: 0; padding: 8px; gap: 8px; font-size: 22px; text-align: center; line-height: 1.15; }
+  .tile img { width: 88px; height: auto; flex: 0 1 88px; min-height: 0; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
-  .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-  .tile { min-height: 0; padding: 12px 4px; font-size: 20px; text-align: center; line-height: 1.15; }
+  .tiles { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+  .tile { min-height: 0; padding: 12px 2px; font-size: 18px; text-align: center; line-height: 1.15; }
   .tile img { width: 72px; height: 72px; }
+}
+/* …and two rows of four on a narrower one, where seven across would cut the names */
+@media (max-height: 480px) and (max-width: 799px) and (orientation: landscape) {
+  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 130px); }
+  .tile { padding: 4px 2px; gap: 4px; }
+  .tile img { height: auto; flex: 0 1 72px; min-height: 0; }
+}
+/* Upright tablets: four rows of two, so the tiles are a little tighter */
+@media (min-width: 481px) and (max-width: 755px) and (orientation: portrait) {
+  .tile { padding: 8px; gap: 8px; line-height: 1.15; }
+  .tile img { width: 96px; height: 96px; }
 }
 
 /* Grown-ups cog: press and hold, a ring fills */
@@ -908,4 +919,126 @@ img { display: block; }
 @media (prefers-reduced-motion: reduce) {
   .bonds-star.is-new, .bonds-dot.is-pop, .bonds-num.is-wrong, .bonds-sentence { animation: none; }
   .bonds-mode-tile:active, .bonds-whole-btn:active, .bonds-num:active { transform: none; }
+}
+
+/* ══ Clock ══ */
+.clock {
+  position: absolute; inset: 0; display: grid; gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
+  grid-template-areas: 'snap' 'stage' 'steps' 'cards' 'strip' 'foot';
+}
+.clock .is-hour { color: var(--coral-dk); }
+.clock .is-minute { color: var(--teal-dk); }
+
+/* Switches: how far the hands jump, and am/pm */
+.clock-seg { display: flex; gap: 2px; height: var(--home); border: 3px solid var(--ink); border-radius: var(--radius); background: var(--white); padding: 1px; }
+.clock-seg-btn {
+  flex: 1 1 0; min-width: 0; min-height: var(--touch); padding: 0 4px; border: 0; border-radius: 15px; background: none;
+  font-size: 22px; font-weight: 700; line-height: 1.15; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.clock-seg-btn[aria-pressed="true"] { background: var(--yellow); }
+.clock-seg-btn small { display: block; font-size: 16px; font-weight: 400; }
+.clock-snap { grid-area: snap; margin-left: calc(var(--home) + 8px); }
+.clock-short { display: none; }
+
+/* The clock */
+.clock-stage { grid-area: stage; min-height: 0; display: flex; }
+.clock-svg { display: block; width: 100%; height: 100%; min-height: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.clock.is-dragging .clock-svg { cursor: grabbing; }
+.clock-svg text { font-family: var(--font); fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.clock-half.is-past { fill: #FFF3CC; }
+.clock-half.is-to { fill: #E9E6FA; }
+.clock-rim { fill: none; stroke: var(--ink); stroke-width: 4; }
+.clock-tick { stroke: var(--ink); stroke-width: 1.2; }
+.clock-tick.is-five { stroke-width: 3; }
+.clock-num { font-size: 24px; font-weight: 700; }
+.clock-svg .clock-num24 { font-size: 13px; fill: var(--ink-soft); }
+.clock-label { font-size: 15px; }
+.clock-side { font-size: 18px; }
+.clock-arc { fill: none; stroke-width: 12; }
+.clock-arc.is-past { stroke: #E0A100; }
+.clock-arc.is-to { stroke: var(--indigo); }
+.clock-hand line { stroke: currentColor; stroke-linecap: round; }
+.clock-hand circle { fill: currentColor; stroke: var(--white); stroke-width: 2.5; }
+.clock-hand.is-hour line { stroke-width: 11; }
+.clock-hand.is-minute line { stroke-width: 7; }
+.clock-hub { fill: var(--ink); }
+
+.clock-steps { grid-area: steps; display: flex; gap: 10px; justify-content: center; }
+.clock-steps .btn { flex: 1 1 0; max-width: 220px; min-width: 0; padding: 4px 6px; font-size: 22px; white-space: nowrap; }
+.clock-steps .clock-dice { flex-grow: 1.5; box-shadow: none; }
+.clock-steps .clock-dice:active { transform: none; background: #F0B92C; }
+
+/* Cards: covered until tapped, and the same height either way */
+.clock-cards { grid-area: cards; display: grid; grid-auto-rows: 68px; gap: 8px; }
+.clock-card {
+  min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px; overflow: hidden; text-align: left;
+  border: 3px solid var(--ink); border-radius: var(--radius); background: var(--white); cursor: pointer; touch-action: manipulation;
+}
+.clock-card-text { flex: 1 1 0; min-width: 0; container-type: inline-size; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: center; }
+.clock-card-title, .clock-card-note { font-size: 15px; line-height: 20px; color: var(--ink-soft); }
+.clock-card-title { grid-area: 1 / 1; }
+.clock-card-main { grid-area: 2 / 1; height: 34px; line-height: 34px; font-weight: 700; white-space: nowrap; font-size: 18px; font-size: min(28px, calc(160cqw / var(--len, 14))); font-variant-numeric: tabular-nums; }
+.clock-card-note { grid-area: 1 / 2 / 3 / 3; justify-self: end; text-align: right; }
+.clock-card-note span { display: block; }
+.clock-card[data-card="words"] .clock-card-main { grid-column: 1 / 3; }
+.clock-card[data-card="words"] .clock-card-note { grid-row: 1 / 2; }
+.clock-card-icon svg { display: block; width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.clock-cone { fill: currentColor; }
+.clock-card.is-covered { background: var(--indigo); color: var(--white); }
+.clock-card.is-covered .clock-card-title { color: var(--white); }
+.clock-card.is-covered .clock-card-main { grid-column: 1 / 3; font-size: 22px; }
+
+/* Where in the day: midnight to midnight */
+.clock-strip { grid-area: strip; }
+.clock-strip-bar { position: relative; height: 22px; border: 3px solid var(--ink); border-radius: 10px; background: linear-gradient(90deg, #3D348B 0 20%, #FFD97A 32%, #FFF1B8 50%, #FFD97A 70%, #3D348B 86%); }
+.clock-strip-mark { position: absolute; top: -5px; bottom: -5px; width: 8px; margin-left: -4px; border: 2px solid var(--ink); border-radius: 4px; background: var(--white); }
+.clock-strip-ticks { display: flex; justify-content: space-between; font-size: 14px; line-height: 18px; color: var(--ink-soft); }
+
+.clock-foot { grid-area: foot; position: relative; display: flex; align-items: center; gap: 8px; }
+.clock-half-day { flex: 1 1 0; min-width: 0; }
+.cog.clock-cog { position: relative; top: auto; right: auto; flex: none; }
+.clock-hint { position: absolute; right: 0; bottom: calc(100% + 6px); margin: 0; padding: 8px 16px; border-radius: 14px; background: var(--ink); color: var(--white); font-size: 18px; }
+
+@media (max-width: 480px) and (orientation: portrait) {
+  .clock-long { display: none; }
+  .clock-short { display: inline; }
+  .clock-seg-btn, .clock-steps .btn { font-size: 19px; }
+  .clock-card { padding: 0 10px; gap: 8px; }
+  .clock-card-text { column-gap: 8px; }
+  .clock-card-title, .clock-card-note { font-size: 14px; }
+}
+/* Shorter phones: the day strip gives its space to the clock */
+@media (max-height: 799px) and (max-width: 599px) and (orientation: portrait) {
+  .clock { grid-template-rows: auto minmax(0, 1fr) auto auto auto; grid-template-areas: 'snap' 'stage' 'steps' 'cards' 'foot'; }
+  .clock-strip { display: none; }
+  .clock-cards { grid-auto-rows: 64px; }
+}
+/* Small phones: the clock keeps a usable size and the page scrolls */
+@media (max-height: 699px) and (orientation: portrait) {
+  .clock { overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; grid-template-rows: auto 270px repeat(3, auto); grid-template-areas: 'snap' 'stage' 'steps' 'cards' 'foot'; }
+  .clock-strip { display: none; }
+}
+@media (orientation: landscape) {
+  .clock {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px 20px;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'snap cards' 'stage cards' 'stage strip' 'steps foot';
+  }
+  .clock-cards { grid-auto-rows: minmax(64px, 128px); align-content: center; gap: 10px; }
+  .clock-foot { align-items: end; }
+}
+@media (orientation: landscape) and (min-height: 521px) {
+  .clock-card-title, .clock-card-note { font-size: 18px; line-height: 26px; }
+  .clock-card-main { height: 48px; line-height: 48px; font-size: min(38px, calc(160cqw / var(--len, 14))); }
+  .clock-card.is-covered .clock-card-main { font-size: 26px; }
+}
+/* A phone on its side: short labels, and the day strip gives way */
+@media (orientation: landscape) and (max-height: 520px) {
+  .clock { grid-template-areas: 'snap cards' 'stage cards' 'stage cards' 'steps foot'; }
+  .clock-strip { display: none; }
+  .clock-long { display: none; }
+  .clock-short { display: inline; }
+  .clock-seg-btn, .clock-steps .btn { font-size: 18px; }
 }
